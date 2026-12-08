@@ -15,6 +15,6 @@
     </div>
   </form>
 </div>
-<?php if (empty($kelasAll)): ?><div class="empty">Belum ada kelas. Buka kelas terlebih dulu di menu Kelas &amp; Kontrak.</div><?php endif; ?>
+<?php if (empty($kelasAll)): ?><div class="empty">Belum ada kelas yang Anda ampu.</div><?php endif; ?>
 
 <?= $this->endSection() ?>

@@ -32,7 +32,7 @@
       <td>
         <?php if ($cplList): ?>
           <?php foreach ($cplList as $c): ?><div><strong><?= esc($c['kode']) ?></strong>: <?= esc($c['deskripsi']) ?></div><?php endforeach; ?>
-        <?php else: ?><span class="muted">Belum ada pemetaan CPMK → CPL (menu Kurikulum &amp; CPMK)</span><?php endif; ?>
+        <?php else: ?><span class="muted">Belum ada relasi CPMK – CPL (menu Kurikulum &amp; CPMK)</span><?php endif; ?>
       </td>
     </tr>
     <tr>
@@ -60,7 +60,7 @@
     <?php foreach ($cpmkList as $cp): ?>
       <tr>
         <td><?= esc($cp['kode']) ?></td>
-        <?php foreach ($cplList as $c): ?><td class="c"><?= lap_angka($cpmkCpl[$cp['id']][$c['id']] ?? '') ?></td><?php endforeach; ?>
+        <?php foreach ($cplList as $c): ?><td class="c"><?= lap_relasi($cpmkCpl[$cp['id']][$c['id']] ?? null) ?></td><?php endforeach; ?>
         <?php if (! $cplList): ?><td></td><?php endif; ?>
       </tr>
     <?php endforeach; ?>

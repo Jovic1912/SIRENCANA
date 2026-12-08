@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Access;
 use App\Models\MataKuliahModel;
 use App\Models\ProdiModel;
 use App\Models\CpmkModel;
@@ -11,7 +12,8 @@ class MataKuliahController extends BaseController
     public function index()
     {
         $mkModel = new MataKuliahModel();
-        $mk = $mkModel->orderBy('kode', 'ASC')->findAll();
+        // Administrator mengelola MK lintas prodi; Admin Prodi mengelola MK prodinya sendiri.
+        $mk = $this->milikSaya($mkModel)->orderBy('kode', 'ASC')->findAll();
 
         $prodiById = [];
         foreach ((new ProdiModel())->findAll() as $p) { $prodiById[$p['id']] = $p; }
@@ -25,12 +27,17 @@ class MataKuliahController extends BaseController
         $data = [
             'title'     => 'Mata Kuliah',
             'mk'        => $mk,
-            'prodiList' => (new ProdiModel())->orderBy('nama', 'ASC')->findAll(),
+            'prodiList' => Access::visibleProdi(),
             'prodiById' => $prodiById,
             'cpmkCount' => $cpmkCount,
-            'canWrite' => has_role('admin', 'kaprodi'),
+            'canWrite'  => Access::can('mata_kuliah'),
         ];
         return view('master/mata_kuliah', $data);
+    }
+
+    private function milikSaya(MataKuliahModel $model): MataKuliahModel
+    {
+        return has_role('admin') ? $model->where('tingkat_mk !=', 'Prodi') : $model->where('prodi_id', Access::prodiId());
     }
 
     public function store()
@@ -38,8 +45,14 @@ class MataKuliahController extends BaseController
         $model = new MataKuliahModel();
         $kode = trim((string) $this->request->getPost('kode'));
         $nama = trim((string) $this->request->getPost('nama'));
-        $tingkat = $this->request->getPost('tingkat_mk') ?: 'Prodi';
+        $tingkat = $this->request->getPost('tingkat_mk');
         $prodiId = $this->request->getPost('prodi_id');
+        if (has_role('admin')) {
+            if (! in_array($tingkat, ['Fakultas', 'Universitas'], true)) $tingkat = 'Fakultas';
+        } else {
+            $tingkat = 'Prodi';
+            $prodiId = Access::prodiId();
+        }
 
         if ($kode === '' || $nama === '') {
             return redirect()->to(site_url('mata-kuliah'))->with('error', 'Kode dan nama mata kuliah wajib diisi.');
@@ -64,6 +77,9 @@ class MataKuliahController extends BaseController
 
     public function delete(int $id)
     {
+        if (! $this->milikSaya(new MataKuliahModel())->find($id)) {
+            return redirect()->to(site_url('mata-kuliah'))->with('error', 'Mata kuliah tersebut di luar kewenangan Anda.');
+        }
         (new MataKuliahModel())->delete($id);
         return redirect()->to(site_url('mata-kuliah'))->with('success', 'Mata kuliah dihapus.');
     }

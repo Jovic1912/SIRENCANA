@@ -10,5 +10,5 @@ class DosenModel extends Model
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
     protected $useTimestamps = false;
-    protected $allowedFields = ['nama', 'nidn'];
+    protected $allowedFields = ['nama', 'nidn', 'prodi_id'];
 }

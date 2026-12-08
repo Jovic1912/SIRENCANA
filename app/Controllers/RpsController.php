@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Libraries\Access;
+use App\Models\CplModel;
+use App\Models\CpmkCplModel;
 use App\Models\CpmkModel;
 use App\Models\DosenModel;
 use App\Models\JenisPenilaianModel;
@@ -11,6 +13,7 @@ use App\Models\MatriksPenilaianModel;
 use App\Models\RpsModel;
 use App\Models\RpsPertemuanModel;
 use App\Models\RpsStatusLogModel;
+use App\Models\SubCpmkModel;
 use App\Models\UserModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -20,22 +23,32 @@ class RpsController extends BaseController
 
     public function index()
     {
+        [$judul, $keterangan] = match (Access::role()) {
+            'kaprodi' => ['RPS & Tanda Tangan', 'RPS program studi Anda. Tanda tangani RPS yang sudah lolos verifikasi GKM dan GPM.'],
+            'gkm'     => ['Verifikasi RPS', 'Verifikasi tahap 1 untuk RPS seluruh program studi di jurusan Anda.'],
+            'gpm'     => ['Verifikasi & Arsip RPS', 'Verifikasi tahap 2 dan pengarsipan RPS seluruh program studi di fakultas Anda.'],
+            default   => ['RPS Saya', 'Susun RPS, ajukan untuk diverifikasi, lalu tanda tangani secara digital.'],
+        };
         $mkModel   = new MataKuliahModel();
         $dosenAll  = (new DosenModel())->orderBy('nama', 'ASC')->findAll();
 
-        $kaprodiIds = array_filter(array_column((new UserModel())->where(['role' => 'kaprodi', 'aktif' => 1])->findAll(), 'dosen_id'));
+        $kaprodiQ = (new UserModel())->where(['role' => 'kaprodi', 'aktif' => 1]);
+        if (Access::prodiScope() !== null) $kaprodiQ->whereIn('prodi_id', Access::prodiScope() ?: [0]);
+        $kaprodiIds = array_filter(array_column($kaprodiQ->findAll(), 'dosen_id'));
         $koorList   = $kaprodiIds ? array_values(array_filter($dosenAll, fn ($d) => in_array($d['id'], $kaprodiIds))) : $dosenAll;
 
         $data = [
-            'title'      => 'RPS & Persetujuan',
+            'title'      => $judul,
+            'judul'      => $judul,
+            'keterangan' => $keterangan,
             'rpsAll'     => Access::visibleRps(),
-            'mkList'     => $mkModel->orderBy('kode', 'ASC')->findAll(),
-            'dosenList'  => $dosenAll,
+            'mkList'     => Access::scopeQuery(new MataKuliahModel())->orderBy('kode', 'ASC')->findAll(),
             'koorList'   => $koorList,
             'koorFallback' => ! $kaprodiIds,
             'mkById'     => array_column($mkModel->findAll(), null, 'id'),
             'dosenById'  => array_column($dosenAll, null, 'id'),
-            'canCreate'  => has_role('dosen', 'admin'),
+            'canCreate'  => Access::can('rps_susun'),
+            'perluAksi'  => array_column(Access::rpsPerluAksi(Access::visibleRps()), 'id'),
             'myDosen'    => Access::dosenId() ? (new DosenModel())->find(Access::dosenId()) : null,
         ];
         return view('rps/index', $data);
@@ -47,11 +60,11 @@ class RpsController extends BaseController
         $tahun = trim((string) $this->request->getPost('tahun_akademik'));
         $koorId = (int) $this->request->getPost('koor_prodi_id');
 
-        $pengembangId = has_role('dosen') ? Access::dosenId() : (int) $this->request->getPost('pengembang_id');
+        $pengembangId = Access::dosenId();
         if (! $pengembangId) {
             return redirect()->to(site_url('rps'))->with('error', 'Akun Anda belum ditautkan ke data dosen. Hubungi administrator.');
         }
-        if (! $mkId || $tahun === '' || ! (new MataKuliahModel())->find($mkId)) {
+        if (! $mkId || $tahun === '' || ! Access::mkInScope($mkId)) {
             return redirect()->to(site_url('rps'))->with('error', 'Pilih mata kuliah dan isi tahun akademik.');
         }
 
@@ -94,6 +107,8 @@ class RpsController extends BaseController
         $mk = (new MataKuliahModel())->find($rps['mk_id']);
         $status = $rps['status'];
         $isOwner = Access::canEditRps($rps);
+        $cpmkList = (new CpmkModel())->where('mk_id', $rps['mk_id'])->orderBy('kode', 'ASC')->findAll();
+        [$cplList, $cpmkCpl] = self::cplDibebankan($cpmkList);
 
         $data = [
             'title'          => 'RPS — ' . ($mk['nama'] ?? ''),
@@ -103,14 +118,19 @@ class RpsController extends BaseController
             'jenisPenilaian' => (new JenisPenilaianModel())->where('rps_id', $id)->findAll(),
             'matriks'        => (new MatriksPenilaianModel())->where('rps_id', $id)->findAll(),
             'statusLog'      => (new RpsStatusLogModel())->where('rps_id', $id)->orderBy('id', 'DESC')->findAll(),
-            'cpmkList'       => (new CpmkModel())->where('mk_id', $rps['mk_id'])->findAll(),
+            'cpmkList'       => $cpmkList,
+            'cplList'        => $cplList,
+            'cpmkCpl'        => $cpmkCpl,
+            'subByCpmk'      => sub_cpmk_by_cpmk(array_column($cpmkList, 'id')),
             'dosenById'      => array_column((new DosenModel())->findAll(), null, 'id'),
             'editable'       => $isOwner && in_array($status, self::EDITABLE, true),
             'canAjukan'      => $isOwner && in_array($status, self::EDITABLE, true),
-            'canReview'      => has_role('gkm') && $status === 'diajukan',
-            'canTtdDosen'    => $status === 'disetujui_gkm' && ! $rps['ttd_dosen'] && Access::canSignAsDosen($rps),
-            'canTtdKaprodi'  => $status === 'disetujui_gkm' && ! $rps['ttd_kaprodi'] && Access::canSignAsKaprodi($rps),
-            'canArsip'       => $status === 'ditandatangani' && has_role('gpm', 'kaprodi'),
+            'canReview'      => $status === 'diajukan' && Access::canVerifyGkm($rps),
+            'canReviewGpm'   => $status === 'disetujui_gkm' && Access::canVerifyGpm($rps),
+            'canTtdDosen'    => $status === 'disetujui_gpm' && ! $rps['ttd_dosen'] && Access::canSignAsDosen($rps),
+            'canTtdKaprodi'  => $status === 'disetujui_gpm' && ! $rps['ttd_kaprodi'] && Access::canSignAsKaprodi($rps),
+            'canArsip'       => $status === 'ditandatangani' && Access::canArsipRps($rps),
+            'punyaTtd'       => self::ttdSaya() !== null,
         ];
         return view('rps/detail', $data);
     }
@@ -128,20 +148,46 @@ class RpsController extends BaseController
         return [$rps, null];
     }
 
+    /** CPL yang dipilih terkait dengan CPMK MK ini (relasi dari Kurikulum, bukan diketik dosen). Bobot 0 = terkait tanpa bobot. */
+    public static function cplDibebankan(array $cpmkList): array
+    {
+        $cpmkCpl = [];
+        $cplIds = [];
+        if ($cpmkList) {
+            foreach ((new CpmkCplModel())->whereIn('cpmk_id', array_column($cpmkList, 'id'))->findAll() as $r) {
+                $cpmkCpl[$r['cpmk_id']][$r['cpl_id']] = (float) $r['bobot'];
+                $cplIds[$r['cpl_id']] = true;
+            }
+        }
+        $cplList = $cplIds ? (new CplModel())->whereIn('id', array_keys($cplIds))->orderBy('kode', 'ASC')->findAll() : [];
+        return [$cplList, $cpmkCpl];
+    }
+
+    /** Sub-CPMK milik MK RPS ini, diindeks id. */
+    private function subCpmkMk(int $mkId): array
+    {
+        $cpmkIds = array_column((new CpmkModel())->where('mk_id', $mkId)->findAll(), 'id');
+        return $cpmkIds ? array_column((new SubCpmkModel())->whereIn('cpmk_id', $cpmkIds)->findAll(), null, 'id') : [];
+    }
+
     public function updatePertemuan(int $id)
     {
         [$rps, $deny] = $this->loadEditable($id);
         if ($deny) return $deny;
 
         $model = new RpsPertemuanModel();
+        $subValid = $this->subCpmkMk((int) $rps['mk_id']);
         $rows = $this->request->getPost('p');
         if (is_array($rows)) {
             foreach ($rows as $pid => $f) {
                 $luring  = trim((string) ($f['luring'] ?? ''));
                 $daring  = trim((string) ($f['daring'] ?? ''));
                 $blended = trim((string) ($f['blended'] ?? ''));
+                // Sub-CPMK dipilih dari kurikulum; teksnya ikut disimpan untuk dokumen cetak.
+                $sub = $subValid[(int) ($f['sub_cpmk_id'] ?? 0)] ?? null;
                 $model->where('rps_id', $id)->update((int) $pid, [
-                    'sub_cpmk'      => (string) ($f['sub_cpmk'] ?? ''),
+                    'sub_cpmk_id'   => $sub['id'] ?? null,
+                    'sub_cpmk'      => $sub ? sub_cpmk_label($sub) : '',
                     'indikator'     => (string) ($f['indikator'] ?? ''),
                     'materi'        => (string) ($f['materi'] ?? ''),
                     'model'         => (string) ($f['model'] ?? ''),
@@ -224,6 +270,12 @@ class RpsController extends BaseController
         $fields = ['judul', 'sub_cpmk', 'deskripsi', 'metode', 'luaran_objek', 'luaran_bentuk', 'indikator', 'kriteria', 'jadwal', 'lain_lain', 'rujukan', 'rubrik'];
         $payload = [];
         foreach ($fields as $f) { $payload[$f] = trim((string) $this->request->getPost($f)); }
+        // Sub-CPMK yang diukur dipilih dari kurikulum (centang), bukan diketik.
+        $subValid = $this->subCpmkMk((int) $rps['mk_id']);
+        if ($subValid) {
+            $pilih = array_map('intval', (array) ($this->request->getPost('sub_cpmk_ids') ?? []));
+            $payload['sub_cpmk'] = implode("\n", array_map(fn ($sid) => sub_cpmk_label($subValid[$sid]), array_values(array_filter($pilih, fn ($sid) => isset($subValid[$sid])))));
+        }
         $model->update($jenisId, $payload);
         return redirect()->to(site_url('rps/' . $id) . '#rencana-' . $jenisId)->with('success', 'Rencana asesmen disimpan.');
     }
@@ -297,61 +349,122 @@ class RpsController extends BaseController
         if (! in_array('uts', $kategori, true) || ! in_array('uas', $kategori, true)) {
             return redirect()->to(site_url('rps/' . $id) . '#penilaian')->with('error', 'Format RPS UMRAH mewajibkan jenis penilaian UTS dan UAS.');
         }
-        $this->setStatus($id, 'diajukan', $this->request->getPost('catatan'));
-        return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS diajukan ke GKM.');
+        $catatan = trim((string) $this->request->getPost('catatan'));
+        // Revisi yang diminta GPM dikembalikan langsung ke GPM (sudah lolos GKM).
+        if ($rps['status'] === 'revisi_diperlukan' && $rps['revisi_oleh'] === 'gpm') {
+            (new RpsModel())->update($id, ['revisi_oleh' => null]);
+            $this->setStatus($id, 'disetujui_gkm', trim('Perbaikan revisi GPM diajukan ulang langsung ke GPM. ' . $catatan));
+            return redirect()->to(site_url('rps/' . $id))->with('success', 'Perbaikan diajukan langsung ke GPM.');
+        }
+        (new RpsModel())->update($id, ['revisi_oleh' => null]);
+        $this->setStatus($id, 'diajukan', $catatan);
+        return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS diajukan ke GKM untuk verifikasi tahap 1.');
     }
 
-    public function wfRevisi(int $id)
+    private function mintaRevisi(int $id, string $statusAsal, string $oleh, callable $boleh)
     {
-        [$rps, $deny] = $this->requireStatus($id, ['diajukan']);
+        [$rps, $deny] = $this->requireStatus($id, [$statusAsal]);
         if ($deny) return $deny;
+        if (! $boleh($rps)) {
+            return redirect()->to(site_url('rps/' . $id))->with('error', 'RPS ini di luar lingkup verifikasi Anda.');
+        }
         $catatan = trim((string) $this->request->getPost('catatan'));
         if ($catatan === '') {
             return redirect()->to(site_url('rps/' . $id))->with('error', 'Catatan revisi wajib diisi agar dosen tahu apa yang perlu diperbaiki.');
         }
-        $this->setStatus($id, 'revisi_diperlukan', $catatan);
-        return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS dikembalikan untuk revisi.');
+        (new RpsModel())->update($id, ['revisi_oleh' => $oleh]);
+        $this->setStatus($id, 'revisi_diperlukan', '[Revisi ' . strtoupper($oleh) . '] ' . $catatan);
+        return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS dikembalikan langsung ke dosen untuk revisi.');
+    }
+
+    /** Verifikasi tahap 1 — GKM (jurusan). */
+    public function wfRevisi(int $id)
+    {
+        return $this->mintaRevisi($id, 'diajukan', 'gkm', [Access::class, 'canVerifyGkm']);
     }
 
     public function wfSetuju(int $id)
     {
         [$rps, $deny] = $this->requireStatus($id, ['diajukan']);
         if ($deny) return $deny;
+        if (! Access::canVerifyGkm($rps)) {
+            return redirect()->to(site_url('rps/' . $id))->with('error', 'RPS ini di luar jurusan Anda.');
+        }
+        (new RpsModel())->update($id, ['verif_gkm_oleh' => Access::userName(), 'verif_gkm_at' => date('Y-m-d H:i:s')]);
         $this->setStatus($id, 'disetujui_gkm', $this->request->getPost('catatan'));
-        return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS disetujui GKM. Menunggu tanda tangan Dosen dan Kaprodi.');
+        return redirect()->to(site_url('rps/' . $id))->with('success', 'Terverifikasi GKM. RPS diteruskan ke GPM untuk verifikasi tahap 2.');
+    }
+
+    /** Verifikasi tahap 2 — GPM (fakultas). Revisi GPM langsung kembali ke dosen. */
+    public function wfGpmRevisi(int $id)
+    {
+        return $this->mintaRevisi($id, 'disetujui_gkm', 'gpm', [Access::class, 'canVerifyGpm']);
+    }
+
+    public function wfGpmSetuju(int $id)
+    {
+        [$rps, $deny] = $this->requireStatus($id, ['disetujui_gkm']);
+        if ($deny) return $deny;
+        if (! Access::canVerifyGpm($rps)) {
+            return redirect()->to(site_url('rps/' . $id))->with('error', 'RPS ini di luar fakultas Anda.');
+        }
+        (new RpsModel())->update($id, ['verif_gpm_oleh' => Access::userName(), 'verif_gpm_at' => date('Y-m-d H:i:s')]);
+        $this->setStatus($id, 'disetujui_gpm', $this->request->getPost('catatan'));
+        $this->finishIfSigned($id);
+        return redirect()->to(site_url('rps/' . $id))->with('success', 'Terverifikasi GPM. Menunggu tanda tangan digital Dosen dan Kaprodi.');
+    }
+
+    /** Tanda tangan digital milik pengguna yang login (PNG data URI) atau null. */
+    private static function ttdSaya(): ?string
+    {
+        $img = (new UserModel())->find((int) session()->get('user_id'))['ttd_image'] ?? null;
+        return $img ?: null;
+    }
+
+    /** Simpan tanda tangan digital: salinan gambar, penanda tangan, waktu, dan kode verifikasi dokumen. */
+    private function tandaTangan(array $rps, string $sebagai)
+    {
+        $img = self::ttdSaya();
+        if (! $img) {
+            return redirect()->to(site_url('tanda-tangan'))->with('error', 'Buat tanda tangan digital Anda terlebih dahulu, lalu kembali ke RPS untuk menandatangani.');
+        }
+        (new RpsModel())->update($rps['id'], [
+            "ttd_{$sebagai}"         => 1,
+            "ttd_{$sebagai}_user_id" => (int) session()->get('user_id'),
+            "ttd_{$sebagai}_at"      => date('Y-m-d H:i:s'),
+            "ttd_{$sebagai}_image"   => $img,
+            'kode_verifikasi'        => $rps['kode_verifikasi'] ?: strtoupper(bin2hex(random_bytes(8))),
+        ]);
+        $this->log((int) $rps['id'], 'disetujui_gpm', 'Tanda tangan digital ' . ($sebagai === 'dosen' ? 'Dosen' : 'Kaprodi') . '.');
+        $this->finishIfSigned((int) $rps['id']);
+        return redirect()->to(site_url('rps/' . $rps['id']))->with('success', 'Tanda tangan digital ' . ($sebagai === 'dosen' ? 'Dosen' : 'Kaprodi') . ' tersimpan.');
     }
 
     public function wfTtdDosen(int $id)
     {
-        [$rps, $deny] = $this->requireStatus($id, ['disetujui_gkm']);
+        [$rps, $deny] = $this->requireStatus($id, ['disetujui_gpm']);
         if ($deny) return $deny;
         if (! Access::canSignAsDosen($rps)) {
             return redirect()->to(site_url('rps/' . $id))->with('error', 'Hanya dosen pengembang RPS ini yang dapat menandatangani sebagai Dosen.');
         }
-        (new RpsModel())->update($id, ['ttd_dosen' => 1]);
-        $this->log($id, 'disetujui_gkm', 'Tanda tangan Dosen.');
-        $this->finishIfSigned($id);
-        return redirect()->to(site_url('rps/' . $id))->with('success', 'Tanda tangan Dosen tersimpan.');
+        return $this->tandaTangan($rps, 'dosen');
     }
 
     public function wfTtdKaprodi(int $id)
     {
-        [$rps, $deny] = $this->requireStatus($id, ['disetujui_gkm']);
+        [$rps, $deny] = $this->requireStatus($id, ['disetujui_gpm']);
         if ($deny) return $deny;
         if (! Access::canSignAsKaprodi($rps)) {
             return redirect()->to(site_url('rps/' . $id))->with('error', 'Anda bukan Koordinator Prodi yang ditetapkan pada RPS ini.');
         }
-        (new RpsModel())->update($id, ['ttd_kaprodi' => 1]);
-        $this->log($id, 'disetujui_gkm', 'Tanda tangan Kaprodi.');
-        $this->finishIfSigned($id);
-        return redirect()->to(site_url('rps/' . $id))->with('success', 'Tanda tangan Kaprodi tersimpan.');
+        return $this->tandaTangan($rps, 'kaprodi');
     }
 
     private function finishIfSigned(int $id): void
     {
         $rps = (new RpsModel())->find($id);
-        if ($rps['ttd_dosen'] && $rps['ttd_kaprodi']) {
-            $this->setStatus($id, 'ditandatangani', 'Ditandatangani Dosen & Kaprodi.');
+        if ($rps['status'] === 'disetujui_gpm' && $rps['ttd_dosen'] && $rps['ttd_kaprodi']) {
+            $this->setStatus($id, 'ditandatangani', 'Ditandatangani digital oleh Dosen & Kaprodi.');
         }
     }
 
@@ -359,8 +472,11 @@ class RpsController extends BaseController
     {
         [$rps, $deny] = $this->requireStatus($id, ['ditandatangani']);
         if ($deny) return $deny;
+        if (! Access::canArsipRps($rps)) {
+            return redirect()->to(site_url('rps/' . $id))->with('error', 'RPS ini di luar lingkup Anda.');
+        }
         (new RpsModel())->update($id, ['arsip_gpm' => 1, 'arsip_lokasi' => trim((string) $this->request->getPost('lokasi'))]);
-        $this->setStatus($id, 'diarsipkan', 'Diserahkan ke GPM dan diarsipkan.');
+        $this->setStatus($id, 'diarsipkan', 'Diarsipkan.');
         return redirect()->to(site_url('rps/' . $id))->with('success', 'RPS diarsipkan.');
     }
 }

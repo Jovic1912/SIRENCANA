@@ -266,7 +266,9 @@
         <tr>
           <td class="c"><?= $i + 1 ?></td><td><?= esc($r['mhs']['nim'] ?? '') ?></td><td><?= esc($r['mhs']['nama'] ?? '') ?></td>
           <td class="c"><?= $statusPres($r) ?></td>
-          <?php foreach ($jenisList as $j): ?><td class="c"><?= lap_angka($r['nilaiByJenis'][$j['id']] ?? '') ?></td><?php endforeach; ?>
+          <?php foreach ($jenisList as $j): /* nilai sel jenis × CPMK ini, mis. UTS bagian CPMK-1 */ ?>
+            <td class="c"><?= ($matriksIdx[$j['id']][$c['id']] ?? 0) > 0 ? lap_angka($r['nilaiByCell'][$j['id']][$c['id']] ?? $r['nilaiByJenis'][$j['id']] ?? '') : '' ?></td>
+          <?php endforeach; ?>
           <td class="c"><?= $cp && $cp['nilai'] !== null ? round($cp['nilai']) : '-' ?></td>
           <td class="<?= $cp && $cp['nilai'] !== null && ! $cp['lulus'] ? 'lulus-no' : '' ?>"><?= ! $cp || $cp['nilai'] === null ? '-' : ($cp['lulus'] ? 'LULUS' : 'TIDAK LULUS') ?></td>
         </tr>

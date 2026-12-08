@@ -3,8 +3,8 @@
 
 <div class="pagehead">
   <div>
-    <h1>Kelas &amp; Kontrak Kuliah</h1>
-    <p>Buka penawaran kelas dari RPS yang sudah sah, lalu kelola kontrak kuliah dan peserta.</p>
+    <h1><?= has_role('dosen') ? 'Kelas &amp; Kontrak Kuliah' : 'Kelas &amp; Peserta' ?></h1>
+    <p><?= has_role('dosen') ? 'Kelas yang Anda ampu: lengkapi kontrak kuliah dan peserta.' : 'Buka kelas dari RPS yang sudah diarsipkan, tetapkan pengampu, lalu kelola peserta.' ?></p>
   </div>
 </div>
 

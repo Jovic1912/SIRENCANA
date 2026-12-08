@@ -21,8 +21,10 @@
     </p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <?php if (\App\Libraries\Access::can('laporan')): ?>
     <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/kontrak/' . $kelas['id']) ?>">Cetak Kontrak Kuliah</a>
     <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/portofolio/' . $kelas['id']) ?>">Cetak Portofolio</a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -36,7 +38,7 @@
             : '<span class="badge draft">Belum disepakati</span>' ?>
       </h2>
 
-      <?php if ($canManage): ?>
+      <?php if ($canKontrak): ?>
         <form method="post" action="<?= site_url('kelas/' . $kelas['id'] . '/kontrak') ?>">
           <?= csrf_field() ?>
           <div class="field-row cols-3">
@@ -101,7 +103,7 @@
     <div class="panel">
       <h2>Peserta Kelas <span class="muted">(<?= count($peserta) ?> mahasiswa)</span></h2>
 
-      <?php if ($canManage): ?>
+      <?php if ($canPeserta): ?>
         <form method="post" action="<?= site_url('kelas/' . $kelas['id'] . '/peserta/add') ?>">
           <?= csrf_field() ?>
           <div class="field-row" style="grid-template-columns:1fr auto; align-items:end">
@@ -132,7 +134,7 @@
                 <th class="num">No</th>
                 <th>NIM</th>
                 <th>Nama</th>
-                <?php if ($canManage): ?><th></th><?php endif; ?>
+                <?php if ($canPeserta): ?><th></th><?php endif; ?>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +143,7 @@
                   <td class="num"><?= $i + 1 ?></td>
                   <td class="mono"><?= esc($m['nim'] ?? '—') ?></td>
                   <td><?= esc($m['nama'] ?? '—') ?></td>
-                  <?php if ($canManage): ?>
+                  <?php if ($canPeserta): ?>
                     <td><?= delete_form(site_url('kelas/' . $kelas['id'] . '/peserta/delete/' . $p['id']), 'Keluarkan', 'Keluarkan peserta ini?') ?></td>
                   <?php endif; ?>
                 </tr>

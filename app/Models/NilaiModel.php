@@ -10,5 +10,5 @@ class NilaiModel extends Model
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
     protected $useTimestamps = false;
-    protected $allowedFields = ['peserta_id', 'jenis_penilaian_id', 'nilai'];
+    protected $allowedFields = ['peserta_id', 'jenis_penilaian_id', 'cpmk_id', 'nilai'];
 }

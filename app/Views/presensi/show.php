@@ -9,7 +9,7 @@
 </div>
 
 <?php if (empty($peserta)): ?>
-  <div class="empty">Kelas ini belum memiliki peserta. Tambahkan peserta di menu Kelas &amp; Kontrak.</div>
+  <div class="empty">Kelas ini belum memiliki peserta. Tambahkan peserta di menu Kelas.</div>
 <?php else: ?>
 
 <div style="display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px">
@@ -60,22 +60,34 @@
   </div>
 <?php else: ?>
   <div class="panel">
+    <p class="hint">Setiap jenis penilaian diisi <strong>per CPMK</strong> sesuai Matriks Penilaian RPS (mis. UTS → CPMK-1, CPMK-2). Nilai jenis penilaian dan capaian tiap CPMK dihitung otomatis. Jenis penilaian yang belum dipetakan ke CPMK diisi satu nilai utuh.</p>
     <?php if (! $canWrite): ?><div class="empty">Anda hanya dapat melihat nilai kelas ini.</div><?php endif; ?>
     <?php if ($canWrite): ?>
     <form method="post" action="<?= site_url('presensi/' . $kelas['id'] . '/nilai') ?>">
 <?= csrf_field() ?>
       <div class="tbl-wrap"><table>
-        <thead><tr><th>NIM</th><th>Nama</th>
-          <?php foreach ($jenisPenilaian as $j): ?><th class="num"><?= esc($j['nama']) ?> (<?= $j['bobot'] ?>%)</th><?php endforeach; ?>
-        </tr></thead>
+        <thead>
+          <tr><th rowspan="2">NIM</th><th rowspan="2">Nama</th>
+            <?php foreach ($jenisPenilaian as $j): $kol = $sel[$j['id']] ?? []; ?>
+              <th class="num" colspan="<?= max(1, count($kol)) ?>" <?= $kol ? '' : 'rowspan="2"' ?> style="text-align:center"><?= esc($j['nama']) ?> (<?= $j['bobot'] ?>%)</th>
+            <?php endforeach; ?>
+          </tr>
+          <tr>
+            <?php foreach ($jenisPenilaian as $j): foreach ($sel[$j['id']] ?? [] as $cid => $b): ?>
+              <th class="num small" title="Bobot <?= $b ?>%"><?= esc($cpmkById[$cid]['kode'] ?? 'CPMK') ?></th>
+            <?php endforeach; endforeach; ?>
+          </tr>
+        </thead>
         <tbody>
-        <?php foreach ($peserta as $p): $m = $mhsById[$p['mahasiswa_id']] ?? null; $rec = $nilaiPeserta[$p['id']] ?? []; ?>
+        <?php foreach ($peserta as $p): $m = $mhsById[$p['mahasiswa_id']] ?? null; $rec = $nilaiPeserta[$p['id']]; ?>
           <tr>
             <td class="mono"><?= esc($m['nim'] ?? '—') ?></td>
             <td><?= esc($m['nama'] ?? '—') ?></td>
-            <?php foreach ($jenisPenilaian as $j): ?>
-              <td class="num"><input class="matrix-input" type="number" min="0" max="100" step="0.01"
-                name="nilai[<?= $p['id'] ?>][<?= $j['id'] ?>]" value="<?= $rec[$j['id']] ?? '' ?>"></td>
+            <?php foreach ($jenisPenilaian as $j): $kol = $sel[$j['id']] ?? [0 => 0]; ?>
+              <?php foreach ($kol as $cid => $b): $val = $cid ? ($rec['byCell'][$j['id']][$cid] ?? $rec['legacy'][$j['id']] ?? '') : ($rec['legacy'][$j['id']] ?? ''); ?>
+                <td class="num"><input class="matrix-input" type="number" min="0" max="100" step="0.01"
+                  name="nilai[<?= $p['id'] ?>][<?= $j['id'] ?>][<?= $cid ?>]" value="<?= $val ?>"></td>
+              <?php endforeach; ?>
             <?php endforeach; ?>
           </tr>
         <?php endforeach; ?>

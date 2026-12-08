@@ -1,7 +1,7 @@
 <?= $this->extend('layout/main') ?>
 <?= $this->section('content') ?>
 
-<div class="pagehead"><div><h1>Mata Kuliah</h1><p>Data induk mata kuliah — kategori, sifat, bobot SKS, dan deskripsi.</p></div></div>
+<div class="pagehead"><div><h1><?= has_role('admin') ? 'MK Universitas &amp; Fakultas' : 'Mata Kuliah' ?></h1><p>Data induk mata kuliah — kategori, sifat, bobot SKS, dan deskripsi.</p></div></div>
 
 <div class="panel">
   <?php if ($canWrite): ?>
@@ -12,17 +12,20 @@
       <div class="field"><label>Kode MK</label><input type="text" name="kode" placeholder="IF301" required></div>
       <div class="field"><label>Nama MK</label><input type="text" name="nama" placeholder="Rekayasa Perangkat Lunak" required></div>
       <div class="field"><label>Kategori MK</label>
-        <select name="tingkat_mk" id="tingkat_mk" onchange="document.getElementById('prodiField').style.display = this.value==='Prodi' ? '' : 'none'">
+        <select name="tingkat_mk" id="tingkat_mk">
+          <?php if (! has_role('admin')): ?>
           <option value="Prodi">MK Program Studi</option>
+          <?php else: ?>
           <option value="Fakultas">MK Fakultas</option>
           <option value="Universitas">MK Universitas</option>
+          <?php endif; ?>
         </select>
       </div>
     </div>
     <div class="field-row">
       <div class="field" id="prodiField"><label>Program Studi</label>
         <select name="prodi_id">
-          <option value="">— tidak terikat prodi tertentu —</option>
+          <?php if (has_role('admin')): ?><option value="">— tidak terikat prodi tertentu —</option><?php endif; ?>
           <?php foreach ($prodiList as $p): ?>
             <option value="<?= $p['id'] ?>"><?= esc($p['nama']) ?></option>
           <?php endforeach; ?>
@@ -40,7 +43,7 @@
       </div>
     </div>
     <div class="field"><label>Deskripsi Mata Kuliah</label><textarea name="deskripsi" placeholder="Ringkasan isi dan tujuan mata kuliah…"></textarea></div>
-    <p class="hint">MK Fakultas/Universitas berlaku lintas program studi, sehingga Program Studi bersifat opsional.</p>
+    <?php if (has_role('admin')): ?><p class="hint">MK Fakultas/Universitas berlaku lintas program studi. Pilih satu program studi bila kurikulum (CPMK) mata kuliah ini dikelola prodi tersebut.</p><?php endif; ?>
     <button type="submit" class="btn">Tambah Mata Kuliah</button>
   </form>
 <?php endif; ?>

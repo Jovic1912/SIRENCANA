@@ -20,14 +20,17 @@ class AuthFilter implements FilterInterface
 
         $user = (new UserModel())->find($userId);
         if (! $user || (int) $user['aktif'] !== 1) {
-            $session->remove(['user_id', 'nama', 'role', 'dosen_id']);
+            $session->remove(['user_id', 'nama', 'role', 'dosen_id', 'prodi_id', 'jurusan_id', 'fakultas_id']);
             return redirect()->to(site_url('login'))->with('error', 'Akun tidak ditemukan atau dinonaktifkan.');
         }
 
         $session->set([
             'nama'     => $user['nama'],
             'role'     => $user['role'],
-            'dosen_id' => $user['dosen_id'] !== null ? (int) $user['dosen_id'] : null,
+            'dosen_id'    => $user['dosen_id'] !== null ? (int) $user['dosen_id'] : null,
+            'prodi_id'    => $user['prodi_id'] !== null ? (int) $user['prodi_id'] : null,
+            'jurusan_id'  => $user['jurusan_id'] !== null ? (int) $user['jurusan_id'] : null,
+            'fakultas_id' => $user['fakultas_id'] !== null ? (int) $user['fakultas_id'] : null,
         ]);
 
         if ((int) $user['wajib_ganti_password'] === 1) {

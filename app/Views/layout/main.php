@@ -18,43 +18,17 @@
     <nav>
       <?php $u = uri_string(); $on = static fn (string $p) => str_starts_with($u, $p) ? 'active' : ''; ?>
       <a href="<?= site_url('/') ?>" class="<?= $u === '' ? 'active' : '' ?>">Dasbor</a>
-
-      <?php if (has_role('admin', 'kaprodi')): ?>
-        <div class="group-label">Data Induk</div>
-        <a href="<?= site_url('prodi') ?>" class="<?= $on('prodi') ?>">Program Studi</a>
-        <a href="<?= site_url('dosen') ?>" class="<?= $on('dosen') ?>">Dosen</a>
-        <a href="<?= site_url('mahasiswa') ?>" class="<?= $on('mahasiswa') ?>">Mahasiswa</a>
-        <a href="<?= site_url('mata-kuliah') ?>" class="<?= $on('mata-kuliah') ?>">Mata Kuliah</a>
-      <?php endif; ?>
-
-      <div class="group-label">Perancangan Pembelajaran</div>
-      <a href="<?= site_url('kurikulum') ?>" class="<?= $on('kurikulum') ?>">Kurikulum &amp; CPMK</a>
-      <a href="<?= site_url('rps') ?>" class="<?= $on('rps') ?>">RPS &amp; Persetujuan</a>
-      <?php if (has_role('admin', 'kaprodi', 'dosen')): ?>
-        <a href="<?= site_url('kelas') ?>" class="<?= $on('kelas') ?>">Kelas &amp; Kontrak</a>
-      <?php endif; ?>
-
-      <div class="group-label">Pelaksanaan &amp; Pelaporan</div>
-      <?php if (has_role('admin', 'kaprodi', 'dosen')): ?>
-        <a href="<?= site_url('presensi') ?>" class="<?= $on('presensi') ?>">Presensi &amp; Nilai</a>
-      <?php endif; ?>
-      <a href="<?= site_url('capaian') ?>" class="<?= $on('capaian') ?>">Capaian CPMK</a>
-      <a href="<?= site_url('portofolio') ?>" class="<?= $on('portofolio') ?>">Portofolio MK</a>
-
-      <div class="group-label">Laporan</div>
-      <a href="<?= site_url('laporan') ?>" class="<?= $on('laporan') ?>">Dokumen &amp; Cetak</a>
-      <?php if (has_role('admin', 'kaprodi', 'gkm', 'gpm')): ?>
-        <a href="<?= site_url('epbm') ?>" class="<?= $on('epbm') ?>">Laporan EPBM</a>
-      <?php endif; ?>
-
-      <?php if (has_role('admin')): ?>
-        <div class="group-label">Administrasi</div>
-        <a href="<?= site_url('users') ?>" class="<?= $on('users') ?>">Pengguna</a>
-      <?php endif; ?>
+      <?php foreach (\App\Libraries\Access::menu() as $kelompok => $tautan): ?>
+        <div class="group-label"><?= esc($kelompok) ?></div>
+        <?php foreach ($tautan as $url => $label): ?>
+          <a href="<?= site_url($url) ?>" class="<?= $on($url) ?>"><?= esc($label) ?></a>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
     </nav>
     <div id="sidebar-foot">
       <div style="color:#e8e6de;font-weight:600;font-size:.8rem"><?= esc(user_name()) ?></div>
       <div style="margin-bottom:8px"><?= esc(role_label(session()->get('role'))) ?></div>
+      <?php if (\App\Libraries\Access::can('rps_ttd')): ?><a href="<?= site_url('tanda-tangan') ?>" style="color:#b9c0d4;font-size:.74rem;text-decoration:none;padding:0;display:block">Tanda tangan digital</a><?php endif; ?>
       <a href="<?= site_url('ganti-password') ?>" style="color:#b9c0d4;font-size:.74rem;text-decoration:none;padding:0">Ganti password</a>
       <form method="post" action="<?= site_url('logout') ?>" style="margin-top:6px"><?= csrf_field() ?>
         <button type="submit" style="background:none;border:none;color:#e0c98a;font:inherit;font-size:.74rem;cursor:pointer;padding:0">Keluar</button>

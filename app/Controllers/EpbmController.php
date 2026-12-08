@@ -125,7 +125,7 @@ class EpbmController extends BaseController
             'epbmAll'  => (new EpbmModel())->orderBy('id', 'DESC')->findAll(),
             'jurusan'  => array_values(array_unique(array_filter(array_map(fn ($p) => trim((string) $p['jurusan']), $prodi)))),
             'fakultas' => array_values(array_unique(array_filter(array_map(fn ($p) => trim((string) $p['fakultas']), $prodi)))),
-            'canEdit'  => has_role('admin', 'gkm'),
+            'canEdit'  => \App\Libraries\Access::can('epbm_susun'),
         ];
         return view('epbm/index', $data);
     }
@@ -151,7 +151,7 @@ class EpbmController extends BaseController
         $data = array_merge(self::kompilasi($epbm), [
             'title'   => 'EPBM ' . $epbm['jurusan'] . ' — ' . $epbm['semester'] . ' ' . $epbm['tahun_akademik'],
             'epbm'    => $epbm,
-            'canEdit' => has_role('admin', 'gkm'),
+            'canEdit' => \App\Libraries\Access::can('epbm_susun'),
         ]);
         return view('epbm/edit', $data);
     }

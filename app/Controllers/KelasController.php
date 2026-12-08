@@ -23,7 +23,7 @@ class KelasController extends BaseController
         $kelasAll = Access::visibleKelas();
         $mkById = array_column((new MataKuliahModel())->findAll(), null, 'id');
 
-        $rpsSiap = (new RpsModel())->where('status', 'diarsipkan')->findAll();
+        $rpsSiap = array_values(array_filter(Access::can('kelas_buka') ? Access::visibleRps() : [], fn ($r) => $r['status'] === 'diarsipkan' && Access::mkInScope((int) $r['mk_id'])));
 
         $pesertaCount = [];
         $kontrakByKelas = [];
@@ -39,10 +39,10 @@ class KelasController extends BaseController
             'kelasAll'       => $kelasAll,
             'mkById'         => $mkById,
             'rpsSiap'        => $rpsSiap,
-            'dosenList'      => (new DosenModel())->orderBy('nama', 'ASC')->findAll(),
+            'dosenList'      => Access::scopeQuery(new DosenModel())->orderBy('nama', 'ASC')->findAll(),
             'pesertaCount'   => $pesertaCount,
             'kontrakByKelas' => $kontrakByKelas,
-            'canCreate'      => has_role('admin', 'kaprodi'),
+            'canCreate'      => Access::can('kelas_buka'),
         ];
         return view('kelas/index', $data);
     }
@@ -56,7 +56,7 @@ class KelasController extends BaseController
         $dosenIds = $this->request->getPost('dosen_ids') ?? [];
 
         $rps = (new RpsModel())->find($rpsId);
-        if (! $rps || $label === '') {
+        if (! $rps || $label === '' || $rps['status'] !== 'diarsipkan' || ! Access::mkInScope((int) $rps['mk_id'])) {
             return redirect()->to(site_url('kelas'))->with('error', 'Pilih RPS dan isi label kelas.');
         }
 
@@ -119,7 +119,8 @@ class KelasController extends BaseController
             'peserta'     => $peserta,
             'mhsById'     => $mhsById,
             'eligibleMhs' => array_values($eligibleMhs),
-            'canManage'   => Access::canManageKelas($id),
+            'canKontrak'  => Access::canWriteKelasData($id),
+            'canPeserta'  => Access::canManagePeserta($id),
         ];
         return view('kelas/detail', $data);
     }
@@ -128,7 +129,7 @@ class KelasController extends BaseController
     {
         $kelas = (new KelasModel())->find($id);
         if (! $kelas) return redirect()->to(site_url('kelas'));
-        if (! Access::canManageKelas($id)) return redirect()->to(site_url('kelas'))->with('error', 'Anda tidak berwenang mengubah kelas ini.');
+        if (! Access::canWriteKelasData($id)) return redirect()->to(site_url('kelas'))->with('error', 'Hanya dosen pengampu yang dapat mengisi kontrak kuliah.');
         $kontrak = (new KontrakKuliahModel())->where('kelas_id', $id)->first();
         $payload = [
             'jadwal_ruang' => $this->request->getPost('jadwal_ruang'),
@@ -154,7 +155,7 @@ class KelasController extends BaseController
 
     public function addPeserta(int $id)
     {
-        if (! Access::canManageKelas($id)) return redirect()->to(site_url('kelas'))->with('error', 'Anda tidak berwenang mengubah kelas ini.');
+        if (! Access::canManagePeserta($id)) return redirect()->to(site_url('kelas'))->with('error', 'Anda tidak berwenang mengubah kelas ini.');
         $mhsId = (int) $this->request->getPost('mahasiswa_id');
         if ($mhsId) {
             $exists = (new PesertaKelasModel())->where(['kelas_id' => $id, 'mahasiswa_id' => $mhsId])->first();
@@ -167,7 +168,7 @@ class KelasController extends BaseController
 
     public function deletePeserta(int $id, int $pesertaId)
     {
-        if (! Access::canManageKelas($id)) return redirect()->to(site_url('kelas'))->with('error', 'Anda tidak berwenang mengubah kelas ini.');
+        if (! Access::canManagePeserta($id)) return redirect()->to(site_url('kelas'))->with('error', 'Anda tidak berwenang mengubah kelas ini.');
         (new PesertaKelasModel())->where('kelas_id', $id)->delete($pesertaId);
         return redirect()->to(site_url('kelas/' . $id))->with('success', 'Peserta dikeluarkan.');
     }

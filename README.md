@@ -57,35 +57,65 @@ Buka file `.env`, lalu:
 
 ## Alur pemakaian singkat
 
-1. **Data Induk** → isi Program Studi, Dosen, Mahasiswa, Mata Kuliah
-   (kategori Universitas/Fakultas/Prodi, sifat Wajib/Pilihan, SKS, semester).
-2. **Kurikulum & CPMK** → pilih prodi, susun CPL, pilih MK, susun CPMK +
-   matriks bobot CPMK→CPL.
-3. **RPS & Persetujuan** → buat draf RPS dari sebuah MK (16 pertemuan &
-   jenis penilaian ter-generate otomatis), isi rancangan pertemuan, bobot
-   penilaian, dan matriks penilaian×CPMK, lalu jalankan alur:
-   **Draf → Diajukan → (Revisi ↔ Diajukan ulang) → Disetujui GKM →
-   Tanda Tangan Dosen & Kaprodi → Diserahkan GPM & Diarsipkan.**
-4. **Kelas & Kontrak** → buka kelas dari RPS yang sudah **Diarsipkan**,
+1. **Data Induk** (Administrator Universitas) → isi **Fakultas & Jurusan**, lalu
+   **Program Studi** (prodi menginduk ke jurusan). Buat satu akun **Admin Prodi**
+   per program studi.
+2. **Data Induk prodi** (Admin Prodi) → Dosen, Mahasiswa, Mata Kuliah, dan akun
+   Dosen/Kaprodi di prodinya sendiri.
+3. **Kurikulum & CPMK** (Admin Prodi/Kaprodi) → susun CPL prodi, CPMK per MK,
+   **Sub-CPMK** (turunan CPMK), lalu pilih **relasi CPMK–CPL**. CPMK dan CPL
+   berdiri sendiri (CPMK-1 tidak otomatis terkait CPL-1); hanya Admin Prodi dan
+   Kaprodi yang menentukan pasangannya. Data ini dipakai
+   langsung oleh RPS — dosen tidak mengetik ulang CPL/CPMK/Sub-CPMK.
+4. **RPS & Persetujuan** → buat draf RPS dari sebuah MK (16 pertemuan &
+   jenis penilaian ter-generate otomatis), pilih Sub-CPMK tiap pertemuan, isi
+   bobot penilaian dan matriks penilaian×CPMK, lalu jalankan alur:
+   **Draf → Verifikasi GKM (jurusan) → Verifikasi GPM (fakultas) →
+   Tanda Tangan Digital Dosen & Kaprodi → Diarsipkan.**
+   Revisi dari GKM maupun GPM langsung kembali ke dosen; perbaikan atas revisi
+   GPM diajukan ulang langsung ke GPM.
+5. **Kelas & Kontrak** → buka kelas dari RPS yang sudah **Diarsipkan**,
    lengkapi kontrak kuliah, tambahkan peserta.
-5. **Presensi & Nilai** → input kehadiran per pertemuan dan nilai mentah
-   per jenis penilaian.
-6. **Capaian CPMK** & **Portofolio MK** → dihitung otomatis dari data di
+6. **Presensi & Nilai** → input kehadiran per pertemuan dan nilai **per CPMK**
+   untuk tiap jenis penilaian (mis. UTS → CPMK-1, CPMK-2) sesuai matriks
+   penilaian RPS.
+7. **Capaian CPMK** & **Portofolio MK** → dihitung otomatis dari data di
    atas — tidak perlu input manual.
+
+### Peran
+
+| Peran | Lingkup | Tugas |
+|-------|---------|-------|
+| Administrator Universitas | semua | Fakultas, jurusan, prodi, MK Universitas/Fakultas, seluruh akun |
+| Admin Prodi | 1 prodi | Dosen, mahasiswa, MK, kurikulum & relasi CPMK–CPL, kelas & peserta, akun Dosen/Kaprodi prodinya |
+| Kaprodi | 1 prodi | Kurikulum & relasi CPMK–CPL, buka kelas, TTD digital RPS, pemantauan; RPS & kelas yang diampunya sendiri |
+| Dosen | RPS & kelas miliknya | Susun RPS, TTD digital, kontrak, presensi, nilai per CPMK, portofolio |
+| GKM | 1 jurusan | Verifikasi RPS tahap 1, Laporan EPBM |
+| GPM | 1 fakultas | Verifikasi RPS tahap 2, arsip, pemantauan capaian & portofolio |
+
+Pembagian fitur per peran (menu dan hak akses halaman) diatur di satu tempat:
+`Access::FITUR` dan `Access::menu()` pada `app/Libraries/Access.php`.
+
+### Tanda tangan digital
+
+Dosen dan Kaprodi membuat tanda tangannya di menu **Tanda tangan digital**
+(gambar langsung atau unggah PNG/JPG). Saat menandatangani RPS, salinan gambar,
+waktu, dan penanda tangan dibekukan pada dokumen, dan RPS mendapat **kode
+verifikasi**. Cetakan RPS memuat kode + QR menuju halaman publik
+`/verifikasi/{kode}` untuk mengecek keaslian dokumen.
+
+Setelah memperbarui kode, jalankan `php spark migrate --all` — migrasi
+`RevisiNotulensiBimbingan` mengubah isian teks fakultas/jurusan pada prodi lama
+menjadi data induk Fakultas & Jurusan secara otomatis. Akun GKM/GPM/Kaprodi lama
+perlu dilengkapi lingkupnya (jurusan/fakultas/prodi) di menu Pengguna.
 
 ## Catatan keamanan (untuk pemakaian bersama/produksi)
 
 Proyek ini dikonfigurasi untuk kemudahan uji coba lokal:
 - `CI_ENVIRONMENT` di `.env` diset ke `development`.
-- Proteksi CSRF global belum diaktifkan (baris `'csrf'` di
-  `app/Config/Filters.php` masih dikomentari) agar form langsung berfungsi
-  tanpa konfigurasi tambahan.
-- Belum ada sistem login/otoritas pengguna — semua aksi (termasuk aksi GKM,
-  tanda tangan Dosen/Kaprodi) dapat diakses siapa pun yang membuka aplikasi.
 
 Sebelum dipakai lintas-pengguna sungguhan (bukan sekadar demo lokal),
-tambahkan: autentikasi pengguna + peran (Dosen/GKM/Kaprodi/GPM/Admin Prodi),
-aktifkan kembali proteksi CSRF, dan ubah `CI_ENVIRONMENT` ke `production`.
+ubah `CI_ENVIRONMENT` ke `production` dan ganti/hapus akun demo.
 
 
 ## Catatan untuk WAMP/XAMPP (Apache)
@@ -100,8 +130,8 @@ Bila memakai `php spark serve`, biarkan `http://localhost:8080/`.
 
 ## Login & Peran Pengguna
 
-Sistem ini memakai autentikasi berbasis username/password dengan lima peran:
-**Administrator, Dosen, GKM, Kaprodi, GPM.** Setiap peran punya menu dan
+Sistem ini memakai autentikasi berbasis username/password dengan enam peran:
+**Administrator, Admin Prodi, Dosen, Kaprodi, GKM, GPM.** Setiap peran punya menu dan
 kewenangan berbeda mengikuti alur persetujuan RPS (lihat halaman Pengguna
 di dalam aplikasi untuk penjelasan lengkap tiap peran).
 
@@ -131,15 +161,7 @@ password `demo12345`) untuk mencoba alur kerja lintas-peran dengan cepat.
 **Jangan pernah menjalankan seeder ini di server yang dipakai sungguhan** —
 hapus akun-akun ini atau ganti passwordnya sebelum dipakai bersama.
 
-### Ringkasan kewenangan
-
-| Peran | Dapat melakukan |
-|---|---|
-| Administrator | Kelola Data Induk, Pengguna, Kurikulum; tidak dapat menyetujui/menandatangani RPS |
-| Dosen | Menyusun & mengajukan RPS miliknya; mengelola kelas, presensi, nilai, portofolio yang diampunya |
-| GKM | Menyetujui atau meminta revisi RPS yang diajukan |
-| Kaprodi | Menandatangani RPS, mengelola CPL/CPMK & mata kuliah, membuka kelas, mengarsipkan RPS |
-| GPM | Mengarsipkan RPS yang sudah ditandatangani, memantau capaian & portofolio |
+Ringkasan kewenangan tiap peran ada pada bagian **Peran** di atas.
 
 Proteksi CSRF kini aktif untuk seluruh form. Jalankan
 `php spark migrate --all` setelah menarik pembaruan ini agar tabel `users`

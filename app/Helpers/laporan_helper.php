@@ -37,3 +37,12 @@ if (! function_exists('lap_angka')) {
         return str_replace('.', ',', rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.'));
     }
 }
+
+if (! function_exists('lap_relasi')) {
+    /** Sel matriks CPMK × CPL: null = tidak terkait, 0 = terkait tanpa bobot. */
+    function lap_relasi(?float $bobot): string
+    {
+        if ($bobot === null) return '';
+        return $bobot > 0 ? lap_angka($bobot) : '✓';
+    }
+}

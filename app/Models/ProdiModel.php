@@ -10,5 +10,5 @@ class ProdiModel extends Model
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
     protected $useTimestamps = false;
-    protected $allowedFields = ['nama', 'jurusan', 'fakultas'];
+    protected $allowedFields = ['nama', 'jurusan', 'fakultas', 'fakultas_id', 'jurusan_id'];
 }

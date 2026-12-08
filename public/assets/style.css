@@ -55,7 +55,7 @@ input[type=checkbox],input[type=radio]{width:auto; padding:0; margin:0; flex-shr
 .badge.draft{background:#e4e2d8; color:#5a5546;}
 .badge.diajukan,.badge.diperiksa{background:var(--blue-soft); color:var(--blue);}
 .badge.revisi_diperlukan,.badge.kurang{background:var(--red-soft); color:var(--red);}
-.badge.disetujui_gkm,.badge.baik{background:var(--teal-soft); color:var(--teal);}
+.badge.disetujui_gkm,.badge.disetujui_gpm,.badge.baik{background:var(--teal-soft); color:var(--teal);}
 .badge.ditandatangani,.badge.cukup{background:var(--amber-soft); color:var(--amber);}
 .badge.diarsipkan,.badge.sangatbaik{background:var(--green-soft); color:var(--green);}
 .empty{padding:26px 10px; text-align:center; color:var(--ink-soft); font-size:.86rem; border:1px dashed var(--line); border-radius:var(--radius);}
@@ -98,3 +98,6 @@ details.rencana > form, details.rencana > dl{padding:12px;}
 .iconbtn{font-family:inherit;padding:0;}
 button.link{background:none;border:none;cursor:pointer;font-family:inherit;padding:0;}
 nav a.active{background:rgba(255,255,255,.12);}
+a.stat{display:block; text-decoration:none; color:inherit;}
+a.stat:hover{border-color:var(--navy);}
+.relasi-sel{white-space:nowrap;} .relasi-sel input{vertical-align:middle;} .relasi-sel .matrix-input{margin-left:6px;} .relasi-sel .matrix-input:disabled{visibility:hidden;}

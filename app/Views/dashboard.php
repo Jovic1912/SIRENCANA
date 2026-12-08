@@ -1,21 +1,19 @@
 <?= $this->extend('layout/main') ?>
 <?= $this->section('content') ?>
 
-<div class="pagehead"><div><h1>Dasbor</h1><p>Ringkasan status perancangan pembelajaran di seluruh program studi.</p></div></div>
+<div class="pagehead"><div><h1>Dasbor</h1><p><?= esc(role_label(session()->get('role'))) ?></p></div></div>
 
 <div class="grid-stats">
-  <div class="stat"><div class="n"><?= $jumlahMk ?></div><div class="l">Mata Kuliah terdaftar</div></div>
-  <div class="stat"><div class="n"><?= $jumlahRps ?></div><div class="l">Dokumen RPS</div></div>
-  <div class="stat"><div class="n"><?= $jumlahKelas ?></div><div class="l">Kelas berjalan</div></div>
-  <div class="stat"><div class="n"><?= $jumlahMhs ?></div><div class="l">Mahasiswa terdaftar</div></div>
-  <div class="stat"><div class="n"><?= $statusCount['diarsipkan'] ?></div><div class="l">RPS diarsipkan (sah)</div></div>
-  <div class="stat"><div class="n"><?= $statusCount['revisi_diperlukan'] ?></div><div class="l">RPS perlu revisi dosen</div></div>
+  <?php foreach ($stats as [$label, $jumlah, $url]): ?>
+    <a class="stat" href="<?= site_url($url) ?>"><div class="n"><?= $jumlah ?></div><div class="l"><?= esc($label) ?></div></a>
+  <?php endforeach; ?>
 </div>
 
+<?php if ($lihatRps): ?>
 <div class="panel">
-  <h2>Dokumen menunggu tindak lanjut</h2>
+  <h2>RPS menunggu tindakan Anda</h2>
   <?php if (empty($perluAksi)): ?>
-    <div class="empty">Tidak ada dokumen yang menunggu aksi saat ini.</div>
+    <div class="empty">Tidak ada RPS yang menunggu tindakan Anda.</div>
   <?php else: ?>
     <div class="tbl-wrap"><table>
       <thead><tr><th>Mata Kuliah</th><th>Tahun Akademik</th><th>Status</th><th></th></tr></thead>
@@ -45,5 +43,6 @@
   <?php endforeach; ?>
   </tbody></table></div>
 </div>
+<?php endif; ?>
 
 <?= $this->endSection() ?>

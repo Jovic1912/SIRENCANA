@@ -12,12 +12,7 @@
       <div class="field"><label>NIM</label><input type="text" name="nim" placeholder="mis. 2301020030" required></div>
       <div class="field"><label>Nama</label><input type="text" name="nama" placeholder="Nama lengkap" required></div>
       <div class="field"><label>Program Studi</label>
-        <select name="prodi_id">
-          <option value="">— pilih —</option>
-          <?php foreach ($prodiList as $p): ?>
-            <option value="<?= $p['id'] ?>"><?= esc($p['nama']) ?></option>
-          <?php endforeach; ?>
-        </select>
+        <input type="text" value="<?= esc($prodiList[0]['nama'] ?? '—') ?>" disabled>
       </div>
     </div>
     <button type="submit" class="btn">Tambah Mahasiswa</button>
@@ -38,7 +33,7 @@
           <td class="mono"><?= esc($m['nim']) ?></td>
           <td><?= esc($m['nama']) ?></td>
           <td><?= esc($prodiById[$m['prodi_id']]['nama'] ?? '—') ?></td>
-          <td><?php if ($canWrite): ?><?= delete_form(site_url('mahasiswa/delete/' . $m['id']), 'Hapus', 'Hapus mahasiswa ini?') ?><?php endif; ?></td>
+          <td><?php if ($canWrite && (int) $m['prodi_id'] === \App\Libraries\Access::prodiId()): ?><?= delete_form(site_url('mahasiswa/delete/' . $m['id']), 'Hapus', 'Hapus mahasiswa ini?') ?><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

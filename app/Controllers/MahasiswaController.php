@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Access;
 use App\Models\MahasiswaModel;
 use App\Models\ProdiModel;
 
@@ -9,17 +10,16 @@ class MahasiswaController extends BaseController
 {
     public function index()
     {
-        $model = new MahasiswaModel();
-        $mhs = $model->orderBy('nim', 'ASC')->findAll();
+        $mhs = Access::scopeQuery(new MahasiswaModel())->orderBy('nim', 'ASC')->findAll();
         $prodiById = [];
         foreach ((new ProdiModel())->findAll() as $p) { $prodiById[$p['id']] = $p; }
 
         $data = [
             'title'     => 'Mahasiswa',
             'mahasiswa' => $mhs,
-            'prodiList' => (new ProdiModel())->orderBy('nama', 'ASC')->findAll(),
+            'prodiList' => Access::visibleProdi(),
             'prodiById' => $prodiById,
-            'canWrite' => has_role('admin'),
+            'canWrite'  => Access::can('mahasiswa'),
         ];
         return view('master/mahasiswa', $data);
     }
@@ -32,17 +32,20 @@ class MahasiswaController extends BaseController
         if ($nim === '' || $nama === '') {
             return redirect()->to(site_url('mahasiswa'))->with('error', 'NIM dan nama wajib diisi.');
         }
-        $prodiId = $this->request->getPost('prodi_id');
         $model->insert([
             'nim'      => $nim,
             'nama'     => $nama,
-            'prodi_id' => $prodiId !== '' ? $prodiId : null,
+            'prodi_id' => Access::prodiId(),
         ]);
         return redirect()->to(site_url('mahasiswa'))->with('success', 'Mahasiswa ditambahkan.');
     }
 
     public function delete(int $id)
     {
+        $mhs = (new MahasiswaModel())->find($id);
+        if (! $mhs || (int) $mhs['prodi_id'] !== Access::prodiId()) {
+            return redirect()->to(site_url('mahasiswa'))->with('error', 'Mahasiswa tersebut bukan dari prodi Anda.');
+        }
         (new MahasiswaModel())->delete($id);
         return redirect()->to(site_url('mahasiswa'))->with('success', 'Mahasiswa dihapus.');
     }

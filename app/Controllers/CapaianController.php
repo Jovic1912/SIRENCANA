@@ -44,12 +44,12 @@ class CapaianController extends BaseController
         $rows = [];
         foreach ($peserta as $p) {
             $presensiRows = $presensiModel->where('peserta_id', $p['id'])->findAll();
-            $nilaiRows = $nilaiModel->where('peserta_id', $p['id'])->findAll();
-            $nilaiByJenis = [];
-            foreach ($nilaiRows as $n) { $nilaiByJenis[$n['jenis_penilaian_id']] = $n['nilai']; }
+            // Nilai diisi per jenis penilaian × CPMK; nilai per jenis dihitung dari sel-selnya.
+            $nilai = nilai_peserta($nilaiModel->where('peserta_id', $p['id'])->findAll(), $matriksRows);
+            $nilaiByJenis = $nilai['byJenis'];
 
             $pres = rekap_presensi($presensiRows, (int) ($kelas['jumlah_pertemuan'] ?? 16));
-            $capaian = capaian_cpmk($nilaiByJenis, $cpmkList, $matriksRows);
+            $capaian = capaian_cpmk($nilai, $cpmkList, $matriksRows);
             // Mahasiswa yang tidak boleh ikut UAS dinyatakan tidak lulus seluruh CPMK (format UMRAH).
             foreach ($capaian as &$c) {
                 $c['tidak_eligible'] = ! $pres['eligible'];
@@ -63,6 +63,7 @@ class CapaianController extends BaseController
                 'pres'          => $pres,
                 'presensiRows'  => array_column($presensiRows, 'status', 'pertemuan'),
                 'nilaiByJenis'  => $nilaiByJenis,
+                'nilaiByCell'   => $nilai['byCell'],
                 'akhir'         => nilai_akhir($nilaiByJenis, $jenisList),
                 'capaian'       => $capaian,
             ];

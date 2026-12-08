@@ -77,7 +77,7 @@
         <table class="doc sm" style="width:auto;margin:4px 0">
           <tr><th>CPMK</th><?php foreach ($kolomCpl as $c): ?><th><?= esc($c['kode']) ?></th><?php endforeach; ?></tr>
           <?php foreach ($cpmkList as $cp): ?>
-            <tr><td><?= esc($cp['kode']) ?></td><?php foreach ($kolomCpl as $c): ?><td class="c"><?= lap_angka($cpmkCpl[$cp['id']][$c['id']] ?? '') ?></td><?php endforeach; ?></tr>
+            <tr><td><?= esc($cp['kode']) ?></td><?php foreach ($kolomCpl as $c): ?><td class="c"><?= lap_relasi($cpmkCpl[$cp['id']][$c['id']] ?? null) ?></td><?php endforeach; ?></tr>
           <?php endforeach; ?>
         </table>
       </td>
@@ -182,20 +182,40 @@
   <?php endforeach; ?>
 
   <p class="sec" style="margin-top:16px">E. PENGESAHAN RPS</p>
+  <?php
+    $ttdDigital = static function (?string $img, ?string $at): string {
+        if (! $img) return '<div style="height:56px"></div>';
+        return '<img src="' . esc($img, 'attr') . '" alt="Tanda tangan" style="height:56px;max-width:200px;object-fit:contain"><br>'
+            . '<span style="font-size:8pt" class="muted">Ditandatangani digital ' . esc(date('d-m-Y H:i', strtotime((string) $at))) . '</span><br>';
+    };
+    $verif = static fn (?string $oleh, ?string $at) => $at ? esc($oleh) . '<br><span style="font-size:8pt">Terverifikasi ' . esc(tanggal_id($at)) . '</span>' : '<div style="height:40px"></div>';
+  ?>
   <table class="doc">
     <tr>
       <td style="width:50%;background:#d9d9d9;vertical-align:middle">Dosen Pengembang RPS,</td>
       <td style="background:#d9d9d9">Menyetujui,<br>Universitas Maritim Raja Ali Haji<br>Prodi <?= esc($namaProdi) ?><br>Koor. Prodi</td>
     </tr>
     <tr>
-      <td class="ttd" style="vertical-align:bottom"><?= $rps['ttd_dosen'] ? '<div style="font-size:9pt" class="muted">Ditandatangani elektronik di SIRENCANA</div>' : '' ?><strong><u><?= esc($pengembang) ?></u></strong></td>
-      <td class="ttd" style="vertical-align:bottom"><?= $rps['ttd_kaprodi'] ? '<div style="font-size:9pt" class="muted">Ditandatangani elektronik di SIRENCANA</div>' : '' ?><strong><u><?= esc($koorProdi) ?></u></strong></td>
+      <td class="c" style="vertical-align:bottom;height:110px"><?= $ttdDigital($rps['ttd_dosen'] ? $rps['ttd_dosen_image'] : null, $rps['ttd_dosen_at']) ?><strong><u><?= esc($pengembang) ?></u></strong></td>
+      <td class="c" style="vertical-align:bottom;height:110px"><?= $ttdDigital($rps['ttd_kaprodi'] ? $rps['ttd_kaprodi_image'] : null, $rps['ttd_kaprodi_at']) ?><strong><u><?= esc($koorProdi) ?></u></strong></td>
     </tr>
   </table>
-  <table class="doc" style="width:50%;margin:10px auto">
-    <tr><th>Penelaah,</th></tr>
-    <tr><td class="ttd c" style="vertical-align:bottom;height:80px"><?= ($rps['status'] ?? '') === 'diarsipkan' ? '<div style="font-size:9pt" class="muted">Diarsipkan' . ($rps['arsip_lokasi'] ? ' — ' . esc($rps['arsip_lokasi']) : '') . '</div>' : '' ?>Gugus Penjamin Mutu</td></tr>
+  <table class="doc" style="margin:10px 0">
+    <tr><th colspan="2">Penelaah</th></tr>
+    <tr><th style="width:50%">Gugus Kendali Mutu (GKM) Jurusan</th><th>Gugus Penjamin Mutu (GPM) Fakultas</th></tr>
+    <tr>
+      <td class="c" style="vertical-align:bottom;height:60px"><?= $verif($rps['verif_gkm_oleh'], $rps['verif_gkm_at']) ?></td>
+      <td class="c" style="vertical-align:bottom;height:60px"><?= $verif($rps['verif_gpm_oleh'], $rps['verif_gpm_at']) ?></td>
+    </tr>
   </table>
+  <?php if (! empty($rps['kode_verifikasi'])): $urlVerif = site_url('verifikasi/' . $rps['kode_verifikasi']); ?>
+    <table style="font-size:8.5pt;margin-top:6px"><tr>
+      <td style="padding-right:10px"><div id="qrVerif" style="width:84px;height:84px"></div></td>
+      <td>Dokumen ini ditandatangani secara digital melalui SIRENCANA.<br>Kode verifikasi: <strong><?= esc($rps['kode_verifikasi']) ?></strong><br>Cek keaslian: <?= esc($urlVerif) ?></td>
+    </tr></table>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>if (window.QRCode) new QRCode(document.getElementById('qrVerif'), { text: <?= json_encode($urlVerif) ?>, width: 84, height: 84 });</script>
+  <?php endif; ?>
 </div>
 
 <!-- Rencana Tugas / Quiz / Proyek / UTS / UAS -->

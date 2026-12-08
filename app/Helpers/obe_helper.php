@@ -5,10 +5,11 @@ if (! function_exists('status_label')) {
     {
         $map = [
             'draft'              => 'Draf',
-            'diajukan'           => 'Diajukan',
+            'diajukan'           => 'Verifikasi GKM',
             'diperiksa'          => 'Sedang Diperiksa GKM',
             'revisi_diperlukan'  => 'Revisi Diperlukan',
-            'disetujui_gkm'      => 'Disetujui GKM',
+            'disetujui_gkm'      => 'Verifikasi GPM',
+            'disetujui_gpm'      => 'Terverifikasi — Menunggu TTD',
             'ditandatangani'     => 'Ditandatangani',
             'diarsipkan'         => 'Diarsipkan',
         ];
@@ -140,6 +141,78 @@ if (! function_exists('rekap_presensi')) {
     }
 }
 
+if (! function_exists('sub_cpmk_by_cpmk')) {
+    /** Sub-CPMK (turunan CPMK) dikelompokkan per CPMK: [cpmk_id => rows]. */
+    function sub_cpmk_by_cpmk(array $cpmkIds): array
+    {
+        if (! $cpmkIds) return [];
+        $out = [];
+        foreach ((new \App\Models\SubCpmkModel())->whereIn('cpmk_id', $cpmkIds)->orderBy('kode', 'ASC')->findAll() as $s) {
+            $out[$s['cpmk_id']][] = $s;
+        }
+        return $out;
+    }
+}
+
+if (! function_exists('sub_cpmk_label')) {
+    function sub_cpmk_label(array $sub): string
+    {
+        return trim($sub['kode'] . ' ' . ($sub['deskripsi'] ?? ''));
+    }
+}
+
+if (! function_exists('nilai_peserta')) {
+    /**
+     * Nilai satu peserta. Setiap jenis penilaian (mis. UTS) diisi per CPMK sesuai matriks penilaian:
+     * UTS → CPMK-1, CPMK-2, … Nilai utuh per jenis (data lama, cpmk_id NULL) dipakai sebagai cadangan.
+     *
+     * @param array $nilaiRows   rows: ['jenis_penilaian_id'=>, 'cpmk_id'=>?, 'nilai'=>]
+     * @param array $matriksRows rows: ['jenis_penilaian_id'=>, 'cpmk_id'=>, 'bobot'=>]
+     * @return array{byCell: array, legacy: array, byJenis: array}
+     */
+    function nilai_peserta(array $nilaiRows, array $matriksRows): array
+    {
+        $byCell = $legacy = [];
+        foreach ($nilaiRows as $n) {
+            if (empty($n['cpmk_id'])) {
+                $legacy[$n['jenis_penilaian_id']] = (float) $n['nilai'];
+            } else {
+                $byCell[$n['jenis_penilaian_id']][$n['cpmk_id']] = (float) $n['nilai'];
+            }
+        }
+
+        $sel = matriks_sel($matriksRows);
+        $byJenis = $legacy;
+        foreach ($sel as $jid => $cpmkBobot) {
+            $sum = 0; $bobot = 0; $lengkap = true;
+            foreach ($cpmkBobot as $cid => $b) {
+                $v = $byCell[$jid][$cid] ?? $legacy[$jid] ?? null;
+                if ($v === null) { $lengkap = false; break; }
+                $sum += $v * $b;
+                $bobot += $b;
+            }
+            if ($lengkap && $bobot > 0) {
+                $byJenis[$jid] = round($sum / $bobot * 100) / 100;
+            } else {
+                unset($byJenis[$jid]);
+            }
+        }
+        return ['byCell' => $byCell, 'legacy' => $legacy, 'byJenis' => $byJenis];
+    }
+}
+
+if (! function_exists('matriks_sel')) {
+    /** Sel matriks penilaian berbobot: [jenis_penilaian_id => [cpmk_id => bobot]]. */
+    function matriks_sel(array $matriksRows): array
+    {
+        $sel = [];
+        foreach ($matriksRows as $m) {
+            if ((float) $m['bobot'] > 0) $sel[$m['jenis_penilaian_id']][$m['cpmk_id']] = (float) $m['bobot'];
+        }
+        return $sel;
+    }
+}
+
 if (! function_exists('nilai_akhir')) {
     /**
      * @param array $nilaiByJenisId  [jenis_penilaian_id => nilai]
@@ -161,27 +234,30 @@ if (! function_exists('nilai_akhir')) {
 
 if (! function_exists('capaian_cpmk')) {
     /**
-     * @param array $nilaiByJenisId [jenis_penilaian_id => nilai]
-     * @param array $cpmkList       rows: ['id'=>,'kode'=>,'deskripsi'=>]
-     * @param array $matriksRows    rows: ['jenis_penilaian_id'=>,'cpmk_id'=>,'bobot'=>]
+     * Capaian tiap CPMK = rerata berbobot nilai sel (jenis penilaian × CPMK) pada matriks penilaian.
+     *
+     * @param array $nilai       hasil nilai_peserta()
+     * @param array $cpmkList    rows: ['id'=>,'kode'=>,'deskripsi'=>]
+     * @param array $matriksRows rows: ['jenis_penilaian_id'=>,'cpmk_id'=>,'bobot'=>]
      */
-    function capaian_cpmk(array $nilaiByJenisId, array $cpmkList, array $matriksRows): array
+    function capaian_cpmk(array $nilai, array $cpmkList, array $matriksRows): array
     {
         $out = [];
         foreach ($cpmkList as $cp) {
             $rows = array_filter($matriksRows, fn ($m) => (int) $m['cpmk_id'] === (int) $cp['id'] && (float) $m['bobot'] > 0);
             $sum = 0; $bobotTotal = 0;
             foreach ($rows as $r) {
-                if (! isset($nilaiByJenisId[$r['jenis_penilaian_id']])) continue;
-                $sum += ((float) $nilaiByJenisId[$r['jenis_penilaian_id']]) * (float) $r['bobot'];
+                $v = $nilai['byCell'][$r['jenis_penilaian_id']][$cp['id']] ?? $nilai['legacy'][$r['jenis_penilaian_id']] ?? null;
+                if ($v === null) continue;
+                $sum += $v * (float) $r['bobot'];
                 $bobotTotal += (float) $r['bobot'];
             }
-            $nilai = $bobotTotal > 0 ? round(($sum / $bobotTotal) * 100) / 100 : null;
+            $nilaiCpmk = $bobotTotal > 0 ? round(($sum / $bobotTotal) * 100) / 100 : null;
             $out[] = [
                 'cpmk'     => $cp,
-                'nilai'    => $nilai,
-                'skala'    => $nilai !== null ? skala_rubrik($nilai) : null,
-                'lulus'    => $nilai !== null ? $nilai >= 55 : null,
+                'nilai'    => $nilaiCpmk,
+                'skala'    => $nilaiCpmk !== null ? skala_rubrik($nilaiCpmk) : null,
+                'lulus'    => $nilaiCpmk !== null ? $nilaiCpmk >= 55 : null,
                 'ada_data' => $bobotTotal > 0,
             ];
         }

@@ -2,7 +2,9 @@
 <?= $this->section('content') ?>
 
 <?php
-$statusOrder = ['draft','diajukan','diperiksa','disetujui_gkm','ditandatangani','diarsipkan'];
+$statusOrder = ['draft','diajukan','disetujui_gkm','disetujui_gpm','ditandatangani','diarsipkan'];
+$subOptions = [];
+foreach ($cpmkList as $c) { foreach ($subByCpmk[$c['id']] ?? [] as $sb) { $subOptions[$c['kode']][$sb['id']] = sub_cpmk_label($sb); } }
 $jumlahBobotJenis = array_sum(array_column($jenisPenilaian, 'bobot'));
 $matriksIndex = [];
 foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']] = $m['bobot']; }
@@ -35,36 +37,42 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
     <?php if ($canAjukan): ?>
       <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ajukan') ?>">
         <?= csrf_field() ?>
-        <?php if ($st === 'revisi_diperlukan'): ?><p class="hint">GKM meminta revisi. Lihat catatannya di Riwayat Status di bawah, perbaiki, lalu ajukan ulang.</p><?php endif; ?>
-        <div class="field"><label>Catatan pengajuan (opsional)</label><input type="text" name="catatan" placeholder="Catatan untuk GKM"></div>
-        <button type="submit" class="btn teal">Ajukan ke GKM</button>
+        <?php $keGpm = $st === 'revisi_diperlukan' && ($rps['revisi_oleh'] ?? '') === 'gpm'; ?>
+        <?php if ($st === 'revisi_diperlukan'): ?><p class="hint"><?= $keGpm ? 'GPM' : 'GKM' ?> meminta revisi. Lihat catatannya di Riwayat Status di bawah, perbaiki, lalu ajukan ulang<?= $keGpm ? ' — perbaikan langsung dikirim kembali ke GPM' : '' ?>.</p><?php endif; ?>
+        <div class="field"><label>Catatan pengajuan (opsional)</label><input type="text" name="catatan" placeholder="Catatan untuk verifikator"></div>
+        <button type="submit" class="btn teal"><?= $keGpm ? 'Ajukan Ulang ke GPM' : 'Ajukan ke GKM' ?></button>
       </form>
     <?php else: ?>
       <p class="hint">Menunggu pengembang RPS (<?= esc($dosenById[$rps['pengembang_id']]['nama'] ?? '—') ?>) menyelesaikan dan mengajukan dokumen ini.</p>
     <?php endif; ?>
 
-  <?php elseif ($st === 'diajukan'): ?>
-    <?php if ($canReview): ?>
-      <p class="hint">Aksi Gugus Kendali Mutu (GKM):</p>
-      <form id="wfReview" method="post" action="">
+  <?php elseif ($st === 'diajukan' || $st === 'disetujui_gkm'): ?>
+    <?php $tahap = $st === 'diajukan' ? 'gkm' : 'gpm'; $bisa = $tahap === 'gkm' ? $canReview : $canReviewGpm; ?>
+    <?php if ($bisa): ?>
+      <p class="hint">Verifikasi tahap <?= $tahap === 'gkm' ? '1 — Gugus Kendali Mutu (GKM) jurusan' : '2 — Gugus Penjamin Mutu (GPM) fakultas' ?>. Bila perlu revisi, dokumen langsung kembali ke dosen.</p>
+      <form method="post" action="">
         <?= csrf_field() ?>
-        <div class="field"><label>Catatan review</label><textarea name="catatan" id="wfcatatan" placeholder="Catatan verifikasi (wajib jika meminta revisi)"></textarea></div>
-        <div style="display:flex;gap:10px">
-          <button type="submit" class="btn amber" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/revisi') ?>">Kembalikan untuk Revisi</button>
-          <button type="submit" class="btn teal" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/setuju') ?>">Setujui Dokumen</button>
+        <div class="field"><label>Catatan verifikasi</label><textarea name="catatan" placeholder="Catatan verifikasi (wajib jika meminta revisi)"></textarea></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="submit" class="btn amber" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'revisi' : 'gpm-revisi')) ?>">Kembalikan ke Dosen untuk Revisi</button>
+          <button type="submit" class="btn teal" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'setuju' : 'gpm-setuju')) ?>"><?= $tahap === 'gkm' ? 'Verifikasi &amp; Teruskan ke GPM' : 'Verifikasi GPM' ?></button>
         </div>
       </form>
     <?php else: ?>
-      <p class="hint">Menunggu pemeriksaan GKM.</p>
+      <p class="hint">Menunggu verifikasi <?= $tahap === 'gkm' ? 'tahap 1 oleh GKM jurusan' : 'tahap 2 oleh GPM fakultas' ?>.</p>
     <?php endif; ?>
+    <?php if ($rps['verif_gkm_at'] && $st === 'disetujui_gkm'): ?><p class="hint">✓ Terverifikasi GKM: <?= esc($rps['verif_gkm_oleh']) ?>, <?= esc(tanggal_id($rps['verif_gkm_at'])) ?></p><?php endif; ?>
 
-  <?php elseif ($st === 'disetujui_gkm'): ?>
-    <p class="hint">Pengesahan — memerlukan tanda tangan Dosen pengembang dan Koordinator Program Studi (Kaprodi):</p>
+  <?php elseif ($st === 'disetujui_gpm'): ?>
+    <p class="hint">Lolos verifikasi GKM &amp; GPM. Pengesahan dengan <strong>tanda tangan digital</strong> Dosen pengembang dan Koordinator Program Studi (Kaprodi):</p>
+    <?php if (($canTtdDosen || $canTtdKaprodi) && ! $punyaTtd): ?>
+      <p class="hint" style="color:var(--red)">Anda belum memiliki tanda tangan digital. <a class="link" href="<?= site_url('tanda-tangan') ?>">Buat tanda tangan</a> terlebih dahulu.</p>
+    <?php endif; ?>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <?php if ($rps['ttd_dosen']): ?>
         <span class="badge diarsipkan">✓ Dosen sudah TTD</span>
       <?php elseif ($canTtdDosen): ?>
-        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-dosen') ?>"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Dosen</button></form>
+        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-dosen') ?>" onsubmit="return confirm('Tandatangani RPS ini secara digital sebagai Dosen?')"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Dosen)</button></form>
       <?php else: ?>
         <span class="badge draft">Menunggu TTD Dosen</span>
       <?php endif; ?>
@@ -72,7 +80,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       <?php if ($rps['ttd_kaprodi']): ?>
         <span class="badge diarsipkan">✓ Kaprodi sudah TTD</span>
       <?php elseif ($canTtdKaprodi): ?>
-        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-kaprodi') ?>"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Kaprodi</button></form>
+        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-kaprodi') ?>" onsubmit="return confirm('Tandatangani RPS ini secara digital sebagai Kaprodi?')"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Kaprodi)</button></form>
       <?php else: ?>
         <span class="badge draft">Menunggu TTD Kaprodi</span>
       <?php endif; ?>
@@ -80,18 +88,52 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
 
   <?php elseif ($st === 'ditandatangani'): ?>
     <?php if ($canArsip): ?>
-      <p class="hint">Dokumen sah. Serahkan ke Gugus Penjamin Mutu (GPM) dan arsipkan:</p>
+      <p class="hint">Dokumen sah (terverifikasi &amp; bertanda tangan digital). Arsipkan:</p>
       <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/arsip') ?>">
         <?= csrf_field() ?>
         <div class="field"><label>Lokasi arsip / tautan penyimpanan</label><input type="text" name="lokasi" placeholder="mis. Drive Prodi / lemari arsip B-12"></div>
-        <button type="submit" class="btn teal">Serahkan ke GPM &amp; Arsipkan</button>
+        <button type="submit" class="btn teal">Arsipkan</button>
       </form>
     <?php else: ?>
-      <p class="hint">Dokumen sah. Menunggu diserahkan ke GPM dan diarsipkan.</p>
+      <p class="hint">Dokumen sah. Menunggu diarsipkan.</p>
     <?php endif; ?>
 
   <?php elseif ($st === 'diarsipkan'): ?>
     <p class="hint">Dokumen sudah diarsipkan<?= $rps['arsip_lokasi'] ? ' di ' . esc($rps['arsip_lokasi']) : '' ?>. Siap dipakai untuk membuka kelas.</p>
+  <?php endif; ?>
+
+  <?php if (! empty($rps['kode_verifikasi'])): ?>
+    <p class="hint" style="margin-top:10px">Kode verifikasi dokumen: <span class="mono"><?= esc($rps['kode_verifikasi']) ?></span> · <a class="link" target="_blank" href="<?= site_url('verifikasi/' . $rps['kode_verifikasi']) ?>">cek keaslian</a></p>
+  <?php endif; ?>
+</div>
+
+<div class="panel" id="cp">
+  <h2>Capaian Pembelajaran <span class="muted">(otomatis dari Kurikulum Prodi)</span></h2>
+  <p class="hint">CPL, CPMK, dan Sub-CPMK diambil langsung dari data program studi — tidak diketik ulang di RPS. Perubahan dilakukan Admin Prodi/Kaprodi di menu Kurikulum &amp; CPMK.</p>
+  <?php if (empty($cpmkList)): ?>
+    <div class="empty">Mata kuliah ini belum memiliki CPMK. Minta Admin Prodi/Kaprodi menambahkannya di menu Kurikulum &amp; CPMK.</div>
+  <?php else: ?>
+    <h3 style="margin:6px 0">CPL Prodi yang dibebankan</h3>
+    <?php if (empty($cplList)): ?>
+      <p class="muted small">Relasi CPMK – CPL belum dipilih Admin Prodi/Kaprodi di kurikulum.</p>
+    <?php else: ?>
+      <table><tbody><?php foreach ($cplList as $c): ?><tr><td class="mono" style="width:90px"><?= esc($c['kode']) ?></td><td><?= esc($c['deskripsi']) ?></td></tr><?php endforeach; ?></tbody></table>
+    <?php endif; ?>
+    <h3 style="margin:14px 0 6px">CPMK &amp; Sub-CPMK</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:110px">Kode</th><th>Rumusan</th><?php foreach ($cplList as $c): ?><th class="num"><?= esc($c['kode']) ?></th><?php endforeach; ?></tr></thead>
+      <tbody>
+      <?php foreach ($cpmkList as $c): ?>
+        <tr>
+          <td class="mono"><strong><?= esc($c['kode']) ?></strong></td><td><?= esc($c['deskripsi']) ?></td>
+          <?php foreach ($cplList as $l): ?><td class="num"><?= isset($cpmkCpl[$c['id']][$l['id']]) ? ($cpmkCpl[$c['id']][$l['id']] > 0 ? $cpmkCpl[$c['id']][$l['id']] . '%' : '✓') : '' ?></td><?php endforeach; ?>
+        </tr>
+        <?php foreach ($subByCpmk[$c['id']] ?? [] as $sb): ?>
+          <tr><td class="mono" style="padding-left:22px">↳ <?= esc($sb['kode']) ?></td><td colspan="<?= count($cplList) + 1 ?>"><?= esc($sb['deskripsi']) ?></td></tr>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
   <?php endif; ?>
 </div>
 
@@ -144,7 +186,8 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
 
 <div class="panel" id="pertemuan">
   <h2>A. Rancangan Pembelajaran 16 Pertemuan</h2>
-  <p class="hint">Bentuk pembelajaran diisi dengan uraian kegiatan (bukan centang). Model pembelajaran harus menerapkan Student Centered Learning (SCL). Total bobot seluruh pertemuan = 100.</p>
+  <p class="hint">Sub-CPMK dipilih dari kurikulum prodi. Bentuk pembelajaran diisi dengan uraian kegiatan (bukan centang). Model pembelajaran harus menerapkan Student Centered Learning (SCL). Total bobot seluruh pertemuan = 100.</p>
+  <?php if ($editable && ! $subOptions): ?><p class="hint" style="color:var(--red)">Belum ada Sub-CPMK untuk mata kuliah ini. Minta Admin Prodi/Kaprodi menambahkannya di menu Kurikulum &amp; CPMK.</p><?php endif; ?>
   <?php $totalBobotPertemuan = array_sum(array_column($pertemuan, 'bobot')); ?>
   <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/pertemuan') ?>">
     <?= csrf_field() ?>
@@ -168,7 +211,18 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
             <tr>
               <td class="mono"><?= $p['minggu'] ?><?= $p['is_uts'] ? ' <span class="badge diperiksa">UTS</span>' : '' ?><?= $p['is_uas'] ? ' <span class="badge diarsipkan">UAS</span>' : '' ?></td>
               <?php if ($editable): ?>
-                <?php foreach (['sub_cpmk', 'indikator', 'materi', 'model', 'luring', 'daring', 'blended', 'penilaian'] as $f): ?>
+                <td>
+                  <select name="<?= $n ?>[sub_cpmk_id]" style="min-width:150px">
+                    <option value="">— <?= $p['is_uts'] || $p['is_uas'] ? 'ujian' : 'pilih Sub-CPMK' ?> —</option>
+                    <?php foreach ($subOptions as $kodeCpmk => $opsi): ?>
+                      <optgroup label="<?= esc($kodeCpmk) ?>">
+                        <?php foreach ($opsi as $sid => $label): ?><option value="<?= $sid ?>" <?= (int) ($p['sub_cpmk_id'] ?? 0) === (int) $sid ? 'selected' : '' ?>><?= esc($label) ?></option><?php endforeach; ?>
+                      </optgroup>
+                    <?php endforeach; ?>
+                  </select>
+                  <?php if (empty($p['sub_cpmk_id']) && trim((string) $p['sub_cpmk']) !== ''): ?><div class="muted small">Isian lama: <?= esc($p['sub_cpmk']) ?></div><?php endif; ?>
+                </td>
+                <?php foreach (['indikator', 'materi', 'model', 'luring', 'daring', 'blended', 'penilaian'] as $f): ?>
                   <td><textarea name="<?= $n ?>[<?= $f ?>]" rows="2"><?= esc($p[$f] ?? '') ?></textarea></td>
                 <?php endforeach; ?>
                 <td><input class="matrix-input" type="number" min="0" max="100" step="0.01" name="<?= $n ?>[bobot]" value="<?= $p['bobot'] ?>"></td>
@@ -268,7 +322,13 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
             <?php foreach ($rencanaFields as $key => [$label, $type]): ?>
               <div class="field">
                 <label><?= esc($label) ?></label>
-                <?php if ($type === 'input'): ?>
+                <?php if ($key === 'sub_cpmk' && $subOptions): $dipilih = array_map('trim', explode("\n", (string) ($j['sub_cpmk'] ?? ''))); ?>
+                  <div class="checklist">
+                    <?php foreach ($subOptions as $opsi): foreach ($opsi as $sid => $lbl): ?>
+                      <label class="check-line"><input type="checkbox" name="sub_cpmk_ids[]" value="<?= $sid ?>" style="width:auto" <?= in_array($lbl, $dipilih, true) ? 'checked' : '' ?>> <?= esc($lbl) ?></label>
+                    <?php endforeach; endforeach; ?>
+                  </div>
+                <?php elseif ($type === 'input'): ?>
                   <input type="text" name="<?= $key ?>" value="<?= esc($j[$key] ?? '') ?>">
                 <?php else: ?>
                   <textarea name="<?= $key ?>" rows="3"><?= esc($j[$key] ?? '') ?></textarea>
@@ -294,7 +354,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
   <h2>C. Matriks Penilaian × CPMK</h2>
   <p class="hint">Isi bobot (%) kontribusi tiap jenis penilaian terhadap tiap CPMK — dasar perhitungan capaian CPMK otomatis di kelas.</p>
   <?php if (empty($cpmkList)): ?>
-    <div class="empty">Mata kuliah ini belum memiliki CPMK. Tambahkan di menu Kurikulum &amp; CPMK.</div>
+    <div class="empty">Mata kuliah ini belum memiliki CPMK. Minta Admin Prodi/Kaprodi menambahkannya.</div>
   <?php else: ?>
     <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/matriks') ?>">
 <?= csrf_field() ?>
@@ -327,16 +387,26 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
   <?php endif; ?>
 </div>
 
-<div class="panel">
-  <h2>CPMK Mata Kuliah Ini</h2>
+<div class="panel" id="matriks-cpmk">
+  <h2>D. Matriks Penilaian per CPMK</h2>
+  <p class="hint">Ringkasan dari matriks di atas: setiap CPMK diukur oleh jenis penilaian apa saja dan berapa bobotnya. Nilai mahasiswa diisi per sel ini (mis. UTS → <?= esc($cpmkList[0]['kode'] ?? 'CPMK-1') ?>, <?= esc($cpmkList[1]['kode'] ?? 'CPMK-2') ?>, …) di menu Presensi &amp; Nilai.</p>
   <?php if (empty($cpmkList)): ?>
     <div class="empty">Belum ada CPMK.</div>
   <?php else: ?>
-    <table><thead><tr><th>Kode</th><th>Deskripsi</th></tr></thead><tbody>
-    <?php foreach ($cpmkList as $c): ?>
-      <tr><td class="mono"><?= esc($c['kode']) ?></td><td><?= esc($c['deskripsi']) ?></td></tr>
-    <?php endforeach; ?>
-    </tbody></table>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:110px">CPMK</th><th>Sub-CPMK</th><th>Diukur melalui (bobot)</th><th class="num">Total</th></tr></thead>
+      <tbody>
+      <?php foreach ($cpmkList as $c): $tot = 0; $alat = []; ?>
+        <?php foreach ($jenisPenilaian as $j): $v = (float) ($matriksIndex[$j['id']][$c['id']] ?? 0); if ($v > 0) { $alat[] = esc($j['nama']) . ' (' . $v . '%)'; $tot += $v; } endforeach; ?>
+        <tr>
+          <td class="mono"><strong><?= esc($c['kode']) ?></strong></td>
+          <td class="small"><?= implode('<br>', array_map(fn ($sb) => esc($sb['kode']), $subByCpmk[$c['id']] ?? [])) ?: '<span class="muted">—</span>' ?></td>
+          <td><?= $alat ? implode(', ', $alat) : '<span style="color:var(--red)">Belum ada penilaian yang mengukur CPMK ini</span>' ?></td>
+          <td class="num"><strong><?= $tot ?>%</strong></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
   <?php endif; ?>
 </div>
 

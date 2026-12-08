@@ -61,11 +61,11 @@
   <?php endif; ?>
 </div>
 
-<?php if (has_role('admin', 'kaprodi', 'gkm', 'gpm')): ?>
+<?php if (\App\Libraries\Access::can('epbm')): ?>
   <div class="panel">
     <h2>Laporan EPBM <span class="muted">(per jurusan per semester)</span></h2>
     <?php if (empty($epbmAll)): ?>
-      <div class="empty">Belum ada laporan EPBM. <a class="link" href="<?= site_url('epbm') ?>">Buat di menu Laporan EPBM</a>.</div>
+      <div class="empty">Belum ada laporan EPBM.<?php if (\App\Libraries\Access::can('epbm_susun')): ?> <a class="link" href="<?= site_url('epbm') ?>">Buat di menu Laporan EPBM</a>.<?php endif; ?></div>
     <?php else: ?>
       <table class="doc-list">
         <thead><tr><th>Jurusan</th><th>Semester</th><th>Dokumen</th></tr></thead>
@@ -75,7 +75,7 @@
               <td><?= esc($e['jurusan']) ?></td>
               <td><?= esc($e['semester'] . ' ' . $e['tahun_akademik']) ?></td>
               <td>
-                <a class="btn ghost sm" href="<?= site_url('epbm/' . $e['id']) ?>">Isi / Ubah</a>
+                <a class="btn ghost sm" href="<?= site_url('epbm/' . $e['id']) ?>"><?= \App\Libraries\Access::can('epbm_susun') ? 'Isi / Ubah' : 'Lihat' ?></a>
                 <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/epbm/' . $e['id']) ?>">Laporan EPBM</a>
               </td>
             </tr>

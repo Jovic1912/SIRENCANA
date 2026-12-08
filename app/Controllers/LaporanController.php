@@ -3,8 +3,6 @@
 namespace App\Controllers;
 
 use App\Libraries\Access;
-use App\Models\CplModel;
-use App\Models\CpmkCplModel;
 use App\Models\CpmkModel;
 use App\Models\DosenModel;
 use App\Models\EpbmModel;
@@ -33,10 +31,10 @@ class LaporanController extends BaseController
         $data = [
             'title'     => 'Laporan & Dokumen',
             'rpsAll'    => Access::visibleRps(),
-            'kelasAll'  => has_role('gkm', 'gpm') ? (new KelasModel())->orderBy('id', 'DESC')->findAll() : Access::visibleKelas(),
+            'kelasAll'  => Access::visibleKelas(),
             'mkById'    => $mkById,
             'dosenById' => array_column((new DosenModel())->findAll(), null, 'id'),
-            'epbmAll'   => has_role('admin', 'kaprodi', 'gkm', 'gpm') ? (new EpbmModel())->orderBy('id', 'DESC')->findAll() : [],
+            'epbmAll'   => Access::can('epbm') ? (new EpbmModel())->orderBy('id', 'DESC')->findAll() : [],
         ];
         return view('laporan/index', $data);
     }
@@ -59,23 +57,20 @@ class LaporanController extends BaseController
         $dosenById = array_column((new DosenModel())->findAll(), null, 'id');
         $cpmkList = (new CpmkModel())->where('mk_id', $rps['mk_id'])->orderBy('kode', 'ASC')->findAll();
 
-        // Matriks CPMK → CPL dan CPL yang dibebankan pada MK ini
-        $cpmkCpl = [];
-        $cplIds = [];
-        if ($cpmkList) {
-            foreach ((new CpmkCplModel())->whereIn('cpmk_id', array_column($cpmkList, 'id'))->findAll() as $r) {
-                if ((float) $r['bobot'] <= 0) continue;
-                $cpmkCpl[$r['cpmk_id']][$r['cpl_id']] = (float) $r['bobot'];
-                $cplIds[$r['cpl_id']] = true;
-            }
-        }
-        $cplList = $cplIds ? (new CplModel())->whereIn('id', array_keys($cplIds))->orderBy('id', 'ASC')->findAll() : [];
+        // Matriks CPMK → CPL dan CPL yang dibebankan pada MK ini (dari Kurikulum prodi)
+        [$cplList, $cpmkCpl] = RpsController::cplDibebankan($cpmkList);
 
         $pertemuan = (new RpsPertemuanModel())->where('rps_id', $id)->orderBy('minggu', 'ASC')->findAll();
+        // Sub-CPMK diambil dari kurikulum; isian teks pertemuan (data lama) hanya sebagai cadangan.
         $subCpmk = [];
-        foreach ($pertemuan as $p) {
-            $s = trim((string) $p['sub_cpmk']);
-            if ($s !== '' && ! in_array($s, $subCpmk, true)) $subCpmk[] = $s;
+        foreach (sub_cpmk_by_cpmk(array_column($cpmkList, 'id')) as $subs) {
+            foreach ($subs as $sb) { $subCpmk[] = sub_cpmk_label($sb); }
+        }
+        if (! $subCpmk) {
+            foreach ($pertemuan as $p) {
+                $s = trim((string) $p['sub_cpmk']);
+                if ($s !== '' && ! in_array($s, $subCpmk, true)) $subCpmk[] = $s;
+            }
         }
 
         $matriks = [];
