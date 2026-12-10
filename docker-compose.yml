@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      CI_ENVIRONMENT: production
+      app_baseURL: http://localhost:8080/
+      database_default_hostname: db
+      database_default_database: db_sirencana
+      database_default_username: sirencana
+      database_default_password: sirencana
+      database_default_port: 3306
+      SEED_DEMO: "1"
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: db_sirencana
+      MYSQL_USER: sirencana
+      MYSQL_PASSWORD: sirencana
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - dbdata:/var/lib/mysql
+
+volumes:
+  dbdata:

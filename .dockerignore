@@ -1,0 +1,15 @@
+.git
+.env
+.vscode
+.idea
+vendor
+docs
+root
+database
+writable/cache/*
+writable/logs/*
+writable/session/*
+writable/debugbar/*
+writable/uploads/*
+Dockerfile
+docker-compose.yml
