@@ -33,6 +33,19 @@ Saat container start, aplikasi otomatis:
 
 Setiap `git push` ke branch `main` akan otomatis men-deploy ulang.
 
+## Memindahkan database lokal ke Railway
+
+1. Jalankan WAMP (MySQL lokal harus hidup).
+2. Di Railway, buka service **MySQL** → **Variables**, salin nilai `MYSQL_PUBLIC_URL`.
+3. Di folder proyek, jalankan:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File database\pindah-ke-railway.ps1 -RailwayUrl "<MYSQL_PUBLIC_URL>"
+   ```
+4. Hapus variabel `SEED_DEMO` di service SIRENCANA agar akun demo tidak ditambahkan ke data asli,
+   lalu login memakai akun yang sama seperti di lokal.
+
+Skrip ini menimpa tabel di Railway dengan isi database lokal.
+
 ## Hosting lain (Render, VPS, dll.)
 
 Image ini bisa dipakai di hosting mana pun yang mendukung Docker. Cukup set variabel

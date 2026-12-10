@@ -13,3 +13,4 @@ node_modules/
 .idea/
 Thumbs.db
 *.log
+database/db_sirencana_export.sql
