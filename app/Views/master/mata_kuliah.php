@@ -12,7 +12,7 @@
       <div class="field"><label>Kode MK</label><input type="text" name="kode" placeholder="IF301" required></div>
       <div class="field"><label>Nama MK</label><input type="text" name="nama" placeholder="Rekayasa Perangkat Lunak" required></div>
       <div class="field"><label>Kategori MK</label>
-        <select name="tingkat_mk" id="tingkat_mk">
+        <select name="tingkat_mk" id="tingkat_mk" data-toggle-target="#prodiField" data-toggle-value="Prodi">
           <?php if (! has_role('admin')): ?>
           <option value="Prodi">MK Program Studi</option>
           <?php else: ?>

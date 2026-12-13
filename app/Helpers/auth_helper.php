@@ -27,8 +27,8 @@ if (! function_exists('role_label')) {
 if (! function_exists('delete_form')) {
     function delete_form(string $url, string $label = 'Hapus', string $confirm = 'Yakin ingin menghapus?'): string
     {
-        return '<form method="post" action="' . esc($url, 'attr') . '" style="display:inline" onsubmit="return confirm(\''
-            . esc($confirm, 'js') . '\')">' . csrf_field()
+        return '<form method="post" action="' . esc($url, 'attr') . '" style="display:inline" data-confirm="'
+            . esc($confirm, 'attr') . '">' . csrf_field()
             . '<button type="submit" class="iconbtn">' . esc($label) . '</button></form>';
     }
 }

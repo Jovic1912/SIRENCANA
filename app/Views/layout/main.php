@@ -26,12 +26,12 @@
       <?php endforeach; ?>
     </nav>
     <div id="sidebar-foot">
-      <div style="color:#e8e6de;font-weight:600;font-size:.8rem"><?= esc(user_name()) ?></div>
+      <div style="color:#e8eef6;font-weight:600;font-size:.8rem"><?= esc(user_name()) ?></div>
       <div style="margin-bottom:8px"><?= esc(role_label(session()->get('role'))) ?></div>
       <?php if (\App\Libraries\Access::can('rps_ttd')): ?><a href="<?= site_url('tanda-tangan') ?>" style="color:#b9c0d4;font-size:.74rem;text-decoration:none;padding:0;display:block">Tanda tangan digital</a><?php endif; ?>
       <a href="<?= site_url('ganti-password') ?>" style="color:#b9c0d4;font-size:.74rem;text-decoration:none;padding:0">Ganti password</a>
       <form method="post" action="<?= site_url('logout') ?>" style="margin-top:6px"><?= csrf_field() ?>
-        <button type="submit" style="background:none;border:none;color:#e0c98a;font:inherit;font-size:.74rem;cursor:pointer;padding:0">Keluar</button>
+        <button type="submit" style="background:none;border:none;color:#b9c0d4;font:inherit;font-size:.74rem;cursor:pointer;padding:0">Keluar</button>
       </form>
     </div>
   </aside>
@@ -45,5 +45,6 @@
     <?= $this->renderSection('content') ?>
   </main>
 </div>
+<script src="<?= base_url('assets/app.js') ?>" defer></script>
 </body>
 </html>

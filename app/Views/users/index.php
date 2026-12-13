@@ -55,7 +55,7 @@
         <td class="muted small"><?= $u['last_login'] ? esc(date('d M Y H:i', strtotime($u['last_login']))) : 'belum pernah' ?></td>
         <td style="white-space:nowrap">
           <a class="link" href="<?= site_url('users/edit/' . $u['id']) ?>">Ubah</a> ·
-          <form method="post" action="<?= site_url('users/reset/' . $u['id']) ?>" style="display:inline" onsubmit="return confirm('Buat password sementara baru untuk pengguna ini?')"><?= csrf_field() ?><button type="submit" class="link" style="background:none;border:none;cursor:pointer;font-family:inherit">Reset password</button></form>
+          <form method="post" action="<?= site_url('users/reset/' . $u['id']) ?>" style="display:inline" data-confirm="Buat password sementara baru untuk pengguna ini?"><?= csrf_field() ?><button type="submit" class="link" style="background:none;border:none;cursor:pointer;font-family:inherit">Reset password</button></form>
           <?php if (! $self): ?> · <?= delete_form(site_url('users/delete/' . $u['id']), 'Hapus', 'Hapus pengguna ini?') ?><?php endif; ?>
         </td>
       </tr>

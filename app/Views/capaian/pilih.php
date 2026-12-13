@@ -6,7 +6,7 @@
 <div class="panel">
   <form method="get" action="">
     <div class="field"><label>Pilih Kelas</label>
-      <select onchange="if(this.value) window.location = '<?= site_url('capaian') ?>/' + this.value">
+      <select data-goto="<?= site_url('capaian') ?>/">
         <option value="">— pilih kelas —</option>
         <?php foreach ($kelasAll as $k): $m = $mkById[$k['mk_id']] ?? null; ?>
           <option value="<?= $k['id'] ?>"><?= esc(($m['kode'] ?? '') . ' — ' . ($m['nama'] ?? '') . ' — ' . $k['label'] . ' (' . $k['tahun_akademik'] . ')') ?></option>

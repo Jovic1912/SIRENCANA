@@ -50,7 +50,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
     <?php $tahap = $st === 'diajukan' ? 'gkm' : 'gpm'; $bisa = $tahap === 'gkm' ? $canReview : $canReviewGpm; ?>
     <?php if ($bisa): ?>
       <p class="hint">Verifikasi tahap <?= $tahap === 'gkm' ? '1 — Gugus Kendali Mutu (GKM) jurusan' : '2 — Gugus Penjamin Mutu (GPM) fakultas' ?>. Bila perlu revisi, dokumen langsung kembali ke dosen.</p>
-      <form method="post" action="">
+      <form id="wfReview" method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'revisi' : 'gpm-revisi')) ?>">
         <?= csrf_field() ?>
         <div class="field"><label>Catatan verifikasi</label><textarea name="catatan" placeholder="Catatan verifikasi (wajib jika meminta revisi)"></textarea></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -268,7 +268,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
             <?php endif; ?>
           </td>
           <td><?php if ($editable): ?><input class="matrix-input" type="number" name="j[<?= $j['id'] ?>][bobot]" value="<?= $j['bobot'] ?>"><?php else: ?><?= $j['bobot'] ?><?php endif; ?></td>
-          <td><?php if ($editable): ?><button type="submit" class="iconbtn" formaction="<?= site_url('rps/' . $rps['id'] . '/jenis/delete/' . $j['id']) ?>" formnovalidate onclick="return confirm('Hapus jenis penilaian ini?')">Hapus</button><?php endif; ?></td>
+          <td><?php if ($editable): ?><button type="submit" class="iconbtn" formaction="<?= site_url('rps/' . $rps['id'] . '/jenis/delete/' . $j['id']) ?>" formnovalidate data-confirm="Hapus jenis penilaian ini?">Hapus</button><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

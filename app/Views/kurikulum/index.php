@@ -7,7 +7,7 @@
 <div class="panel">
   <form method="get" action="<?= site_url('kurikulum') ?>">
     <div class="field"><label>1. Pilih Program Studi</label>
-      <select name="prodi" onchange="this.form.submit()">
+      <select name="prodi" data-autosubmit>
         <option value="">— pilih program studi —</option>
         <?php foreach ($prodiList as $p): ?>
           <option value="<?= $p['id'] ?>" <?= ($prodi && $prodi['id'] == $p['id']) ? 'selected' : '' ?>><?= esc($p['nama']) ?></option>

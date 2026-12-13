@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= esc($title ?? 'Laporan') ?></title>
-<style>
+<style {csp-style-nonce}>
   @page { size: A4 portrait; margin: 15mm 15mm 15mm 18mm; }
   @page land { size: A4 landscape; margin: 12mm 12mm 12mm 12mm; }
   * { box-sizing: border-box; }
@@ -59,10 +59,11 @@
 </head>
 <body>
 <div class="toolbar">
-  <a href="javascript:history.length > 1 ? history.back() : window.close()">← Kembali</a>
+  <a href="<?= site_url('/') ?>" data-back>← Kembali</a>
   <span class="grow"><?= esc($title ?? 'Laporan') ?></span>
-  <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+  <button type="button" data-print>Cetak / Simpan PDF</button>
 </div>
 <?= $this->renderSection('content') ?>
+<script src="<?= base_url('assets/app.js') ?>" defer></script>
 </body>
 </html>

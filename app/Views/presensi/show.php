@@ -22,7 +22,7 @@
     <form method="get" action="" style="max-width:260px;margin-bottom:16px">
       <input type="hidden" name="mode" value="presensi">
       <div class="field"><label>Pertemuan ke-</label>
-        <select name="minggu" onchange="this.form.submit()">
+        <select name="minggu" data-autosubmit>
           <?php for ($m = 1; $m <= ($kelas['jumlah_pertemuan'] ?? 16); $m++): ?>
             <option value="<?= $m ?>" <?= $minggu == $m ? 'selected' : '' ?>>Pertemuan <?= $m ?><?= $m===8?' (UTS)':'' ?><?= $m===16?' (UAS)':'' ?></option>
           <?php endfor; ?>
