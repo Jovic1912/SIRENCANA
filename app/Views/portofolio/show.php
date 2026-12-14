@@ -9,63 +9,81 @@
 
 <div class="pagehead">
   <div>
-    <a class="link" href="<?= site_url('portofolio') ?>">← Pilih kelas lain</a>
-    <h1 style="margin-top:8px"><?= esc(($mk['kode'] ?? '') . ' — ' . ($mk['nama'] ?? 'Mata kuliah tidak ditemukan')) ?> — Kelas <?= esc($kelas['label']) ?></h1>
+    <a class="btn btn-sm btn-ghost" href="<?= site_url('portofolio') ?>">← Pilih kelas lain</a>
+    <h1 style="margin-top:var(--space-4)"><?= esc(($mk['kode'] ?? '') . ' — ' . ($mk['nama'] ?? 'Mata kuliah tidak ditemukan')) ?> — Kelas <?= esc($kelas['label']) ?></h1>
     <p><?= esc(gabung_teks([$kelas['semester'], $kelas['tahun_akademik']])) ?> · <?= $jumlahPeserta ?> peserta · RPS: <?= $rps ? status_badge($rps['status']) : '—' ?></p>
   </div>
-  <div><a class="btn sm" target="_blank" href="<?= site_url('laporan/portofolio/' . $kelas['id']) ?>">Cetak Portofolio (format UMRAH)</a></div>
+  <div>
+    <a class="btn btn-sm btn-primary" target="_blank" href="<?= site_url('laporan/portofolio/' . $kelas['id']) ?>">Cetak Portofolio (format UMRAH)</a>
+  </div>
 </div>
 
 <form method="post" action="<?= site_url('portofolio/' . $kelas['id'] . '/narasi') ?>">
   <?= csrf_field() ?>
   <fieldset <?= $canWrite ? '' : 'disabled' ?> style="border:0;padding:0;margin:0">
 
-  <div class="two-col">
+  <div class="grid-2-col">
     <div>
-      <div class="panel">
-        <h2>Daftar Kelengkapan Portofolio</h2>
-        <p class="hint">Centang otomatis ditebak dari data sistem sampai Anda menyimpannya sendiri.</p>
-        <div class="checklist">
-          <?php foreach (kelengkapan_portofolio() as $k => $label): ?>
-            <label><input type="checkbox" name="kelengkapan[<?= $k ?>]" value="1" <?= ! empty($kelengkapan[$k]) ? 'checked' : '' ?>> <?= esc($label) ?></label>
-          <?php endforeach; ?>
+      <div class="card">
+        <div class="card-header">
+          <h2>Daftar Kelengkapan Portofolio</h2>
+        </div>
+        <div class="card-body">
+          <p class="form-hint">Centang otomatis ditebak dari data sistem sampai Anda menyimpannya sendiri.</p>
+          <div class="checklist">
+            <?php foreach (kelengkapan_portofolio() as $k => $label): ?>
+              <label class="check-line">
+                <input type="checkbox" name="kelengkapan[<?= $k ?>]" value="1" <?= ! empty($kelengkapan[$k]) ? 'checked' : '' ?>> <?= esc($label) ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
         </div>
       </div>
 
-      <div class="panel">
-        <h2>Tautan Dokumen &amp; Realisasi</h2>
-        <?php foreach ($tautan as $k => $label): ?>
-          <div class="field">
-            <label><?= esc($label) ?></label>
-            <input type="url" name="<?= $k ?>" placeholder="https://..." value="<?= esc($portofolio[$k] ?? '') ?>">
+      <div class="card">
+        <div class="card-header">
+          <h2>Tautan Dokumen &amp; Realisasi</h2>
+        </div>
+        <div class="card-body">
+          <?php foreach ($tautan as $k => $label): ?>
+            <div class="field-group">
+              <label class="field-label"><?= esc($label) ?></label>
+              <input type="url" name="<?= $k ?>" class="field-input" placeholder="https://..." value="<?= esc($portofolio[$k] ?? '') ?>">
+            </div>
+          <?php endforeach; ?>
+          <div class="field-group">
+            <label class="field-label" for="realisasi_tatap_muka">Realisasi tatap muka dosen (kali)</label>
+            <input type="number" id="realisasi_tatap_muka" min="0" max="99" name="realisasi_tatap_muka" class="field-input" value="<?= esc($realisasi ?? '') ?>" placeholder="<?= $terlaksana ?>">
+            <p class="form-hint">Kosongkan untuk memakai jumlah pertemuan yang tercatat di presensi (<?= $terlaksana ?> dari <?= (int) ($kelas['jumlah_pertemuan'] ?? 16) ?>).</p>
           </div>
-        <?php endforeach; ?>
-        <div class="field">
-          <label>Realisasi tatap muka dosen (kali)</label>
-          <input type="number" min="0" max="99" name="realisasi_tatap_muka" value="<?= esc($realisasi ?? '') ?>" placeholder="<?= $terlaksana ?>">
-          <p class="hint">Kosongkan untuk memakai jumlah pertemuan yang tercatat di presensi (<?= $terlaksana ?> dari <?= (int) ($kelas['jumlah_pertemuan'] ?? 16) ?>).</p>
         </div>
       </div>
     </div>
 
     <div>
-      <div class="panel">
-        <h2>Narasi Portofolio Mata Kuliah</h2>
-        <?php foreach ($narasi as $k => [$label, $ph]): ?>
-          <div class="field">
-            <label><?= esc($label) ?></label>
-            <textarea name="<?= $k ?>" rows="4" placeholder="<?= esc($ph) ?>"><?= esc($portofolio[$k] ?? '') ?></textarea>
-          </div>
-        <?php endforeach; ?>
-        <p class="hint">Bagian 9 (Distribusi Nilai) dan 10 (Kesimpulan ketercapaian) dihitung otomatis dari nilai mahasiswa.</p>
+      <div class="card">
+        <div class="card-header">
+          <h2>Narasi Portofolio Mata Kuliah</h2>
+        </div>
+        <div class="card-body">
+          <?php foreach ($narasi as $k => [$label, $ph]): ?>
+            <div class="field-group">
+              <label class="field-label"><?= esc($label) ?></label>
+              <textarea name="<?= $k ?>" class="field-textarea" rows="4" placeholder="<?= esc($ph) ?>"><?= esc($portofolio[$k] ?? '') ?></textarea>
+            </div>
+          <?php endforeach; ?>
+          <p class="form-hint">Bagian 9 (Distribusi Nilai) dan 10 (Kesimpulan ketercapaian) dihitung otomatis dari nilai mahasiswa.</p>
+        </div>
       </div>
     </div>
   </div>
 
   <?php if ($canWrite): ?>
-    <div class="form-actions" style="margin-bottom:22px"><button type="submit" class="btn">Simpan Portofolio</button></div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan...">Simpan Portofolio</button>
+    </div>
   <?php else: ?>
-    <p class="hint" style="margin-bottom:22px">Anda hanya dapat melihat portofolio ini.</p>
+    <p class="form-hint" style="margin-bottom:var(--space-4)">Anda hanya dapat melihat portofolio ini.</p>
   <?php endif; ?>
   </fieldset>
 </form>

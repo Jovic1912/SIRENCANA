@@ -4,13 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= esc($title ?? 'Laporan') ?></title>
-<style>
+<link rel="stylesheet" href="<?= base_url('assets/design-tokens.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/style.css') ?>">
+<style {csp-style-nonce}>
   @page { size: A4 portrait; margin: 15mm 15mm 15mm 18mm; }
   @page land { size: A4 landscape; margin: 12mm 12mm 12mm 12mm; }
   * { box-sizing: border-box; }
-  html, body { background: #e9e9e9; margin: 0; }
+  html, body { background: var(--color-bg-print); margin: 0; }
   body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.35; }
-  .toolbar { position: sticky; top: 0; z-index: 10; background: #1d2b53; color: #fff; padding: 10px 16px; display: flex; gap: 10px; align-items: center; font-family: Arial, sans-serif; font-size: 13px; }
+  .toolbar { position: sticky; top: 0; z-index: 10; background: var(--color-primary-700); color: #fff; padding: 10px 16px; display: flex; gap: 10px; align-items: center; font-family: var(--font-sans); font-size: 13px; }
   .toolbar a, .toolbar button { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 4px; padding: 6px 12px; text-decoration: none; cursor: pointer; font: inherit; }
   .toolbar .grow { flex: 1; }
   .sheet { background: #fff; width: 210mm; min-height: 297mm; margin: 14px auto; padding: 15mm 15mm 15mm 18mm; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
@@ -24,7 +26,7 @@
   table.doc td.r { text-align: right; }
   table.doc td.label { background: #f0f0f0; font-weight: bold; width: 28%; }
   table.doc tr { break-inside: avoid; }
-  table.doc tr.pecah { break-inside: auto; } /* baris panjang boleh terpotong antarhalaman */
+  table.doc tr.pecah { break-inside: auto; }
   table.doc.sm { font-size: 9pt; }
   table.doc.xs { font-size: 8pt; }
   table.doc.xs th, table.doc.xs td { padding: 2px 3px; }
@@ -59,10 +61,11 @@
 </head>
 <body>
 <div class="toolbar">
-  <a href="javascript:history.length > 1 ? history.back() : window.close()">← Kembali</a>
+  <a href="<?= site_url('/') ?>" data-back>← Kembali</a>
   <span class="grow"><?= esc($title ?? 'Laporan') ?></span>
-  <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+  <button type="button" data-print>Cetak / Simpan PDF</button>
 </div>
 <?= $this->renderSection('content') ?>
+<script src="<?= base_url('assets/app.js') ?>" defer></script>
 </body>
 </html>

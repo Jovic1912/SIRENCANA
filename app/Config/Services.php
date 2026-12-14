@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\CspPolicy;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -19,14 +20,22 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
-    /*
-     * public static function example($getShared = true)
-     * {
-     *     if ($getShared) {
-     *         return static::getSharedInstance('example');
-     *     }
+    /**
+     * Content Security Policy service.
      *
-     *     return new \CodeIgniter\Example();
-     * }
+     * Uses this app's policy class so inline style attributes can be allowed
+     * without enabling inline scripts or non-nonced style elements.
+     *
+     * @return CspPolicy
      */
+    public static function csp(?ContentSecurityPolicy $config = null, bool $getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('csp', $config);
+        }
+
+        $config ??= config(ContentSecurityPolicy::class);
+
+        return new CspPolicy($config);
+    }
 }

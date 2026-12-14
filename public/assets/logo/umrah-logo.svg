@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" aria-label="Universitas Maritim Raja Ali Haji">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#005B8F;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#003857;stop-opacity:1" />
+    </linearGradient>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <!-- Circular base - "cita-cita UMRAH untuk menjadi satu diantara perguruan tinggi terkemuka" -->
+  <circle cx="60" cy="60" r="56" fill="url(#blueGrad)" filter="url(#dropShadow)"/>
+  <circle cx="60" cy="60" r="54" fill="none" stroke="#FFD700" stroke-width="2"/>
+
+  <!-- Outer ring accent -->
+  <circle cx="60" cy="60" r="50" fill="none" stroke="#FFD700" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+
+  <!-- Sail ship (perahu layar) - "ilmu unggulan UMRAH adalah ilmu-ilmu kelautan" -->
+  <!-- Hull -->
+  <path d="M60 78 L45 92 L75 92 Z" fill="#FFD700" opacity="0.9"/>
+  <path d="M60 76 L48 88 L72 88 Z" fill="#FFD700"/>
+
+  <!-- Mast -->
+  <line x1="60" y1="76" x2="60" y2="42" stroke="#FFD700" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Sail (8 pegangan kemudi = 8 segments) -->
+  <path d="M60 42 Q75 55 60 68 Q45 55 60 42" fill="url(#goldGrad)" opacity="0.95"/>
+  <path d="M60 44 Q70 54 60 65 Q50 54 60 44" fill="#FFF8DC" opacity="0.7"/>
+
+  <!-- Sail details - 8 segments represented by lines -->
+  <g stroke="#FFD700" stroke-width="1.2" opacity="0.8">
+    <line x1="60" y1="44" x2="68" y2="52"/>
+    <line x1="60" y1="47" x2="70" y2="54"/>
+    <line x1="60" y1="50" x2="71" y2="56"/>
+    <line x1="60" y1="53" x2="70" y2="58"/>
+    <line x1="60" y1="56" x2="68" y2="60"/>
+    <line x1="60" y1="56" x2="52" y2="60"/>
+    <line x1="60" y1="53" x2="50" y2="58"/>
+    <line x1="60" y1="50" x2="49" y2="56"/>
+    <line x1="60" y1="47" x2="50" y2="54"/>
+    <line x1="60" y1="44" x2="52" y2="52"/>
+  </g>
+
+  <!-- Mata pena (pen nib) - "pentingnya peran ilmu pengetahuan" -->
+  <g transform="translate(78, 38)">
+    <path d="M0 0 L-4 12 L0 10 L4 12 Z" fill="#FFD700"/>
+    <path d="M-2 4 L2 4" stroke="#000" stroke-width="1"/>
+    <path d="M-1 7 L1 7" stroke="#000" stroke-width="0.5"/>
+  </g>
+
+  <!-- Buku (book) - "institusi pendidikan tinggi" -->
+  <g transform="translate(42, 38)">
+    <rect x="0" y="0" width="16" height="12" rx="1" fill="#FFD700" opacity="0.9"/>
+    <rect x="1" y="1" width="14" height="10" rx="0.5" fill="#FFF8DC"/>
+    <line x1="8" y1="1" x2="8" y2="11" stroke="#FFD700" stroke-width="1"/>
+    <line x1="3" y1="4" x2="13" y2="4" stroke="#FFD700" stroke-width="0.5" opacity="0.6"/>
+    <line x1="3" y1="7" x2="13" y2="7" stroke="#FFD700" stroke-width="0.5" opacity="0.6"/>
+  </g>
+
+  <!-- 2 Bintang (two stars) - "perpaduan antara dua kecemerlangan" -->
+  <g fill="#FFD700">
+    <!-- Star 1 -->
+    <polygon points="28,30 29.5,34 34,34 30,37 31.5,41 28,39 24.5,41 26,37 22,34 26.5,34" transform="scale(0.7)"/>
+    <!-- Star 2 -->
+    <polygon points="92,30 93.5,34 98,34 94,37 95.5,41 92,39 88.5,41 90,37 86,34 90.5,34" transform="scale(0.7)"/>
+  </g>
+
+  <!-- 3 Buku (three books) - "Tridharma Perguruan Tinggi" -->
+  <g transform="translate(30, 85)" fill="#FFD700" opacity="0.9">
+    <rect x="0" y="0" width="10" height="14" rx="1"/>
+    <rect x="14" y="0" width="10" height="14" rx="1"/>
+    <rect x="28" y="0" width="10" height="14" rx="1"/>
+    <line x1="2" y1="3" x2="8" y2="3" stroke="#FFF8DC" stroke-width="0.8"/>
+    <line x1="2" y1="6" x2="8" y2="6" stroke="#FFF8DC" stroke-width="0.5" opacity="0.7"/>
+    <line x1="16" y1="3" x2="22" y2="3" stroke="#FFF8DC" stroke-width="0.8"/>
+    <line x1="16" y1="6" x2="22" y2="6" stroke="#FFF8DC" stroke-width="0.5" opacity="0.7"/>
+    <line x1="30" y1="3" x2="36" y2="3" stroke="#FFF8DC" stroke-width="0.8"/>
+    <line x1="30" y1="6" x2="36" y2="6" stroke="#FFF8DC" stroke-width="0.5" opacity="0.7"/>
+  </g>
+
+  <!-- Text UMRAH at bottom -->
+  <text x="60" y="110" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="bold" fill="#FFD700" stroke="#000" stroke-width="0.5" paint-order="stroke fill">UMRAH</text>
+</svg>

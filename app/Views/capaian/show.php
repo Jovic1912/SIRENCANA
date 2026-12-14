@@ -3,8 +3,8 @@
 
 <div class="pagehead">
   <div>
-    <a class="link" href="<?= site_url('capaian') ?>">← Pilih kelas lain</a>
-    <h1 style="margin-top:8px"><?= esc(($mk['kode'] ?? '') . ' — ' . ($mk['nama'] ?? '')) ?> — Kelas <?= esc($kelas['label']) ?></h1>
+    <a class="btn btn-sm btn-ghost" href="<?= site_url('capaian') ?>">← Pilih kelas lain</a>
+    <h1 style="margin-top:var(--space-4)"><?= esc(($mk['kode'] ?? '') . ' — ' . ($mk['nama'] ?? '')) ?> — Kelas <?= esc($kelas['label']) ?></h1>
   </div>
 </div>
 

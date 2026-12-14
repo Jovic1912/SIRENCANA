@@ -210,11 +210,8 @@
   </table>
   <?php if (! empty($rps['kode_verifikasi'])): $urlVerif = site_url('verifikasi/' . $rps['kode_verifikasi']); ?>
     <table style="font-size:8.5pt;margin-top:6px"><tr>
-      <td style="padding-right:10px"><div id="qrVerif" style="width:84px;height:84px"></div></td>
       <td>Dokumen ini ditandatangani secara digital melalui SIRENCANA.<br>Kode verifikasi: <strong><?= esc($rps['kode_verifikasi']) ?></strong><br>Cek keaslian: <?= esc($urlVerif) ?></td>
     </tr></table>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script>if (window.QRCode) new QRCode(document.getElementById('qrVerif'), { text: <?= json_encode($urlVerif) ?>, width: 84, height: 84 });</script>
   <?php endif; ?>
 </div>
 

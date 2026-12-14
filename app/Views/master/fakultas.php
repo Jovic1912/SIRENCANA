@@ -1,81 +1,118 @@
 <?= $this->extend('layout/main') ?>
 <?= $this->section('content') ?>
 
-<div class="pagehead"><div><h1>Fakultas &amp; Jurusan</h1><p>Data induk struktur akademik. Program studi menginduk ke jurusan; GKM bertugas per jurusan dan GPM per fakultas.</p></div></div>
+<div class="pagehead">
+  <div>
+    <h1>Fakultas &amp; Jurusan</h1>
+    <p>Data induk struktur akademik. Program studi menginduk ke jurusan; GKM bertugas per jurusan dan GPM per fakultas.</p>
+  </div>
+</div>
 
-<div class="two-col">
-  <div class="panel">
+<div class="card">
+  <div class="card-header">
     <h2>Tambah Fakultas</h2>
+  </div>
+  <div class="card-body">
     <form method="post" action="<?= site_url('fakultas/store') ?>">
       <?= csrf_field() ?>
-      <div class="field-row">
-        <div class="field"><label>Nama Fakultas</label><input type="text" name="nama" placeholder="mis. Fakultas Teknik dan Teknologi Kemaritiman" required></div>
-        <div class="field" style="max-width:140px"><label>Singkatan</label><input type="text" name="kode" placeholder="FTTK"></div>
+      <div class="form-grid form-grid-2">
+        <div class="field-group">
+          <label class="field-label" for="nama">Nama Fakultas</label>
+          <input type="text" id="nama" name="nama" class="field-input" placeholder="mis. Fakultas Teknik dan Teknologi Kemaritiman" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="kode">Singkatan</label>
+          <input type="text" id="kode" name="kode" class="field-input" placeholder="FTTK">
+        </div>
       </div>
-      <button type="submit" class="btn">Tambah Fakultas</button>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-loading-text="Menambah...">Tambah Fakultas</button>
+      </div>
     </form>
   </div>
-  <div class="panel">
+</div>
+
+<div class="card">
+  <div class="card-header">
     <h2>Tambah Jurusan</h2>
+  </div>
+  <div class="card-body">
     <?php if (empty($fakultas)): ?>
-      <div class="empty">Tambahkan fakultas terlebih dahulu.</div>
-    <?php else: ?>
-    <form method="post" action="<?= site_url('fakultas/jurusan/store') ?>">
-      <?= csrf_field() ?>
-      <div class="field-row">
-        <div class="field"><label>Fakultas</label>
-          <select name="fakultas_id" required><?php foreach ($fakultas as $f): ?><option value="<?= $f['id'] ?>"><?= esc($f['nama']) ?></option><?php endforeach; ?></select>
-        </div>
-        <div class="field"><label>Nama Jurusan</label><input type="text" name="nama" placeholder="mis. Teknik Informatika" required></div>
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;margin-bottom:var(--space-3);opacity:0.4;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <p>Tambahkan fakultas terlebih dahulu.</p>
       </div>
-      <button type="submit" class="btn">Tambah Jurusan</button>
-    </form>
+    <?php else: ?>
+      <form method="post" action="<?= site_url('fakultas/jurusan/store') ?>">
+        <?= csrf_field() ?>
+        <div class="field-group">
+          <label class="field-label" for="fakultas_id">Fakultas</label>
+          <select name="fakultas_id" id="fakultas_id" class="field-select" required>
+            <option value="">— pilih fakultas —</option>
+            <?php foreach ($fakultas as $f): ?>
+              <option value="<?= $f['id'] ?>"><?= esc($f['nama']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="nama">Nama Jurusan</label>
+          <input type="text" id="nama" name="nama" class="field-input" placeholder="mis. Teknik Informatika" required>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" data-loading-text="Menambah...">Tambah Jurusan</button>
+        </div>
+      </form>
     <?php endif; ?>
   </div>
 </div>
 
-<?php if (empty($fakultas)): ?>
-  <div class="empty">Belum ada fakultas.</div>
-<?php endif; ?>
 <?php foreach ($fakultas as $f): ?>
-  <div class="panel">
-    <form method="post" action="<?= site_url('fakultas/update/' . $f['id']) ?>" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
-      <?= csrf_field() ?>
-      <div class="field" style="flex:1;min-width:220px;margin:0"><label>Fakultas</label><input type="text" name="nama" value="<?= esc($f['nama']) ?>" required></div>
-      <div class="field" style="width:120px;margin:0"><label>Singkatan</label><input type="text" name="kode" value="<?= esc($f['kode'] ?? '') ?>"></div>
-      <button type="submit" class="btn ghost sm">Simpan</button>
-      <button type="submit" class="iconbtn" formaction="<?= site_url('fakultas/delete/' . $f['id']) ?>" onclick="return confirm('Hapus fakultas ini?')">Hapus</button>
-    </form>
-    <div class="divider"></div>
+<div class="card">
+  <div class="card-header">
+    <h2><?= esc($f['nama']) ?></h2>
+  </div>
+  <div class="card-body">
     <?php $daftar = $jurusanByFakultas[$f['id']] ?? []; ?>
     <?php if (! $daftar): ?>
-      <div class="empty">Belum ada jurusan.</div>
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;margin-bottom:var(--space-3);opacity:0.4;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <p>Belum ada jurusan.</p>
+      </div>
     <?php else: ?>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>Jurusan</th><th style="width:240px">Fakultas induk</th><th class="num" style="width:70px">Prodi</th><th style="width:150px"></th></tr></thead>
-        <tbody>
-        <?php foreach ($daftar as $j): $form = 'jur-' . $j['id']; ?>
-          <tr>
-            <td><input form="<?= $form ?>" type="text" name="nama" value="<?= esc($j['nama']) ?>" required></td>
-            <td>
-              <select form="<?= $form ?>" name="fakultas_id">
-                <?php foreach ($fakultas as $opt): ?><option value="<?= $opt['id'] ?>" <?= $opt['id'] == $j['fakultas_id'] ? 'selected' : '' ?>><?= esc($opt['kode'] ?: $opt['nama']) ?></option><?php endforeach; ?>
-              </select>
-            </td>
-            <td class="num"><?= $prodiCount[$j['id']] ?? 0 ?></td>
-            <td style="white-space:nowrap">
-              <form id="<?= $form ?>" method="post" action="<?= site_url('fakultas/jurusan/update/' . $j['id']) ?>" style="display:inline">
-                <?= csrf_field() ?>
-                <button type="submit" class="btn ghost sm">Simpan</button>
-                <button type="submit" class="iconbtn" formaction="<?= site_url('fakultas/jurusan/delete/' . $j['id']) ?>" onclick="return confirm('Hapus jurusan ini?')">Hapus</button>
-              </form>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-        </tbody>
-      </table></div>
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Jurusan</th>
+              <th>Fakultas induk</th>
+              <th>Jumlah Prodi</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody class="stagger-children">
+          <?php foreach ($daftar as $j): ?>
+            <tr>
+              <td><?= esc($j['nama']) ?></td>
+              <td><?= esc($jurusanFakultasById[$j['id']]['nama'] ?? $f['nama']) ?></td>
+              <td class="num"><?= $prodiCount[$j['id']] ?? 0 ?></td>
+              <td style="white-space:nowrap">
+                <form method="post" action="<?= site_url('fakultas/jurusan/update/' . $j['id']) ?>" style="display:inline">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-ghost">Simpan</button>
+                </form>
+                <form method="post" action="<?= site_url('fakultas/jurusan/delete/' . $j['id']) ?>" style="display:inline" data-confirm='Hapus jurusan ini?'>
+                  <?= csrf_field() ?>
+                  <button type="submit" class="btn btn-sm btn-ghost btn-danger">Hapus</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
     <?php endif; ?>
   </div>
+</div>
 <?php endforeach; ?>
 
 <?= $this->endSection() ?>
