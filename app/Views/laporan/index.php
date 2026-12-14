@@ -24,8 +24,8 @@
               <td><?= esc($dosenById[$r['pengembang_id']]['nama'] ?? '—') ?></td>
               <td><?= status_badge($r['status']) ?></td>
               <td>
-                <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/silabus/' . $r['id']) ?>">Silabus</a>
-                <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/rps/' . $r['id']) ?>">RPS</a>
+                <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/silabus/' . $r['id']) ?>">Silabus</a>
+                <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/rps/' . $r['id']) ?>">RPS</a>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -50,8 +50,8 @@
               <td><?= esc($k['label']) ?></td>
               <td><?= esc(gabung_teks([$k['semester'], $k['tahun_akademik']])) ?></td>
               <td>
-                <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/kontrak/' . $k['id']) ?>">Kontrak Kuliah</a>
-                <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/portofolio/' . $k['id']) ?>">Portofolio MK</a>
+                <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/kontrak/' . $k['id']) ?>">Kontrak Kuliah</a>
+                <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/portofolio/' . $k['id']) ?>">Portofolio MK</a>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -75,8 +75,8 @@
               <td><?= esc($e['jurusan']) ?></td>
               <td><?= esc($e['semester'] . ' ' . $e['tahun_akademik']) ?></td>
               <td>
-                <a class="btn ghost sm" href="<?= site_url('epbm/' . $e['id']) ?>"><?= \App\Libraries\Access::can('epbm_susun') ? 'Isi / Ubah' : 'Lihat' ?></a>
-                <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/epbm/' . $e['id']) ?>">Laporan EPBM</a>
+                <a class="btn btn-sm btn-ghost" href="<?= site_url('epbm/' . $e['id']) ?>"><?= \App\Libraries\Access::can('epbm_susun') ? 'Isi / Ubah' : 'Lihat' ?></a>
+                <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/epbm/' . $e['id']) ?>">Laporan EPBM</a>
               </td>
             </tr>
           <?php endforeach; ?>

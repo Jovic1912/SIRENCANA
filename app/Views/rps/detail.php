@@ -18,8 +18,8 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
   </div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <?= status_badge($rps['status']) ?>
-    <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/silabus/' . $rps['id']) ?>">Cetak Silabus</a>
-    <a class="btn ghost sm" target="_blank" href="<?= site_url('laporan/rps/' . $rps['id']) ?>">Cetak RPS</a>
+    <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/silabus/' . $rps['id']) ?>">Cetak Silabus</a>
+    <a class="btn btn-sm btn-ghost" target="_blank" href="<?= site_url('laporan/rps/' . $rps['id']) ?>">Cetak RPS</a>
   </div>
 </div>
 
@@ -40,7 +40,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
         <?php $keGpm = $st === 'revisi_diperlukan' && ($rps['revisi_oleh'] ?? '') === 'gpm'; ?>
         <?php if ($st === 'revisi_diperlukan'): ?><p class="hint"><?= $keGpm ? 'GPM' : 'GKM' ?> meminta revisi. Lihat catatannya di Riwayat Status di bawah, perbaiki, lalu ajukan ulang<?= $keGpm ? ' — perbaikan langsung dikirim kembali ke GPM' : '' ?>.</p><?php endif; ?>
         <div class="field"><label>Catatan pengajuan (opsional)</label><input type="text" name="catatan" placeholder="Catatan untuk verifikator"></div>
-        <button type="submit" class="btn teal"><?= $keGpm ? 'Ajukan Ulang ke GPM' : 'Ajukan ke GKM' ?></button>
+        <button type="submit" class="btn btn-primary"><?= $keGpm ? 'Ajukan Ulang ke GPM' : 'Ajukan ke GKM' ?></button>
       </form>
     <?php else: ?>
       <p class="hint">Menunggu pengembang RPS (<?= esc($dosenById[$rps['pengembang_id']]['nama'] ?? '—') ?>) menyelesaikan dan mengajukan dokumen ini.</p>
@@ -54,8 +54,8 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
         <?= csrf_field() ?>
         <div class="field"><label>Catatan verifikasi</label><textarea name="catatan" placeholder="Catatan verifikasi (wajib jika meminta revisi)"></textarea></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="submit" class="btn amber" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'revisi' : 'gpm-revisi')) ?>">Kembalikan ke Dosen untuk Revisi</button>
-          <button type="submit" class="btn teal" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'setuju' : 'gpm-setuju')) ?>"><?= $tahap === 'gkm' ? 'Verifikasi &amp; Teruskan ke GPM' : 'Verifikasi GPM' ?></button>
+          <button type="submit" class="btn btn-warning" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'revisi' : 'gpm-revisi')) ?>">Kembalikan ke Dosen untuk Revisi</button>
+          <button type="submit" class="btn btn-primary" formaction="<?= site_url('rps/' . $rps['id'] . '/workflow/' . ($tahap === 'gkm' ? 'setuju' : 'gpm-setuju')) ?>"><?= $tahap === 'gkm' ? 'Verifikasi &amp; Teruskan ke GPM' : 'Verifikasi GPM' ?></button>
         </div>
       </form>
     <?php else: ?>
@@ -72,7 +72,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       <?php if ($rps['ttd_dosen']): ?>
         <span class="badge diarsipkan">✓ Dosen sudah TTD</span>
       <?php elseif ($canTtdDosen): ?>
-        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-dosen') ?>" onsubmit="return confirm('Tandatangani RPS ini secara digital sebagai Dosen?')"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Dosen)</button></form>
+        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-dosen') ?>" data-confirm='Tandatangani RPS ini secara digital sebagai Dosen?'><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Dosen)</button></form>
       <?php else: ?>
         <span class="badge draft">Menunggu TTD Dosen</span>
       <?php endif; ?>
@@ -80,7 +80,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       <?php if ($rps['ttd_kaprodi']): ?>
         <span class="badge diarsipkan">✓ Kaprodi sudah TTD</span>
       <?php elseif ($canTtdKaprodi): ?>
-        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-kaprodi') ?>" onsubmit="return confirm('Tandatangani RPS ini secara digital sebagai Kaprodi?')"><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Kaprodi)</button></form>
+        <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/ttd-kaprodi') ?>" data-confirm='Tandatangani RPS ini secara digital sebagai Kaprodi?'><?= csrf_field() ?><button type="submit" class="btn">Tanda Tangan Digital (Kaprodi)</button></form>
       <?php else: ?>
         <span class="badge draft">Menunggu TTD Kaprodi</span>
       <?php endif; ?>
@@ -92,7 +92,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/workflow/arsip') ?>">
         <?= csrf_field() ?>
         <div class="field"><label>Lokasi arsip / tautan penyimpanan</label><input type="text" name="lokasi" placeholder="mis. Drive Prodi / lemari arsip B-12"></div>
-        <button type="submit" class="btn teal">Arsipkan</button>
+        <button type="submit" class="btn btn-primary">Arsipkan</button>
       </form>
     <?php else: ?>
       <p class="hint">Dokumen sah. Menunggu diarsipkan.</p>
@@ -172,7 +172,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
           </div>
         <?php endforeach; ?>
       </div>
-      <div class="form-actions"><button type="submit" class="btn sm">Simpan Identitas RPS</button></div>
+      <div class="form-actions"><button type="submit" class="btn btn-sm">Simpan Identitas RPS</button></div>
     </form>
   <?php else: ?>
     <dl class="kv">
@@ -242,7 +242,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
     <p class="hint" style="color:<?= abs($totalBobotPertemuan - 100) > 0.01 ? 'var(--red)' : 'var(--ink-soft)' ?>">
       Total bobot pertemuan: <?= $totalBobotPertemuan ?> <?= abs($totalBobotPertemuan - 100) > 0.01 ? '— format UMRAH: total seluruh pertemuan = 100' : '✓' ?>
     </p>
-    <?php if ($editable): ?><button type="submit" class="btn sm">Simpan Rancangan Pertemuan</button><?php endif; ?>
+    <?php if ($editable): ?><button type="submit" class="btn btn-sm">Simpan Rancangan Pertemuan</button><?php endif; ?>
   </form>
 </div>
 
@@ -274,12 +274,12 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       </tbody>
     </table></div>
     <p class="hint" style="color:<?= abs($jumlahBobotJenis - 100) > 0.01 ? 'var(--red)' : 'var(--ink-soft)' ?>">Total bobot: <?= $jumlahBobotJenis ?>% <?= abs($jumlahBobotJenis - 100) > 0.01 ? '— harus berjumlah 100%' : '✓' ?></p>
-    <?php if ($editable): ?><button type="submit" class="btn sm">Simpan Bobot Penilaian</button><?php endif; ?>
+    <?php if ($editable): ?><button type="submit" class="btn btn-sm">Simpan Bobot Penilaian</button><?php endif; ?>
   </form>
   <?php if ($editable): ?>
   <form method="post" action="<?= site_url('rps/' . $rps['id'] . '/jenis/add') ?>" style="margin-top:8px">
 <?= csrf_field() ?>
-    <button type="submit" class="btn ghost sm">+ Tambah jenis penilaian</button>
+    <button type="submit" class="btn btn-sm btn-ghost">+ Tambah jenis penilaian</button>
   </form>
   <?php endif; ?>
   <?php $kategoriAda = array_column($jenisPenilaian, 'kategori'); ?>
@@ -336,7 +336,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
               </div>
             <?php endforeach; ?>
           </div>
-          <div class="form-actions"><button type="submit" class="btn sm">Simpan Rencana <?= esc($j['nama']) ?></button></div>
+          <div class="form-actions"><button type="submit" class="btn btn-sm">Simpan Rencana <?= esc($j['nama']) ?></button></div>
         </form>
       <?php else: ?>
         <dl class="kv">
@@ -382,7 +382,7 @@ foreach ($matriks as $m) { $matriksIndex[$m['jenis_penilaian_id']][$m['cpmk_id']
       <?php if ($selisih): ?>
         <p class="hint" style="color:var(--red)">Total tiap baris harus sama dengan bobot jenis penilaiannya (format Matrik Penilaian terhadap CPMK).</p>
       <?php endif; ?>
-      <?php if ($editable): ?><button type="submit" class="btn sm" style="margin-top:12px">Simpan Matriks</button><?php endif; ?>
+      <?php if ($editable): ?><button type="submit" class="btn btn-sm" style="margin-top:12px">Simpan Matriks</button><?php endif; ?>
     </form>
   <?php endif; ?>
 </div>
